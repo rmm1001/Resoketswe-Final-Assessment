@@ -2,6 +2,8 @@
 package pages;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.NoAlertPresentException;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -35,7 +37,6 @@ public class Login {
 
         System.out.println("\n========== OPENING LOGIN ==========");
 
-        // Check whether the login form is already displayed
         if (!driver.findElements(emailField).isEmpty()
                 && driver.findElement(emailField).isDisplayed()) {
 
@@ -43,18 +44,14 @@ public class Login {
             return;
         }
 
-        // Click the actual Login button found on the website
-        WebElement loginButton = wait.until(
+        WebElement navigationButton = wait.until(
                 ExpectedConditions.elementToBeClickable(
                         loginNavigationButton
                 )
         );
 
-        loginButton.click();
+        navigationButton.click();
 
-        System.out.println("Clicked the Login navigation button.");
-
-        // Wait for the login form
         wait.until(
                 ExpectedConditions.visibilityOfElementLocated(emailField)
         );
@@ -67,7 +64,7 @@ public class Login {
 
         if (email == null || email.isBlank()) {
             throw new IllegalArgumentException(
-                    "Login email is null or empty. Check Steps.java."
+                    "Login email is null or empty."
             );
         }
 
@@ -83,7 +80,7 @@ public class Login {
 
         if (password == null || password.isBlank()) {
             throw new IllegalArgumentException(
-                    "Login password is null or empty. Check Steps.java."
+                    "Login password is null or empty."
             );
         }
 
@@ -101,7 +98,74 @@ public class Login {
                 ExpectedConditions.elementToBeClickable(loginButton)
         ).click();
 
-        System.out.println("Login button clicked.");
+        System.out.println("Login button clicked. Checking login result...");
+
+        try {
+
+            wait.until(driver -> {
+
+                // Check whether the website displayed an alert.
+                try {
+                    driver.switchTo().alert();
+                    return true;
+                } catch (NoAlertPresentException e) {
+                    // No alert; continue checking.
+                }
+
+                // Check whether the login form disappeared.
+                return driver.findElements(emailField).isEmpty()
+                        || !driver.findElement(emailField).isDisplayed();
+            });
+
+            // If an alert appeared, report its actual message.
+            try {
+                String alertMessage =
+                        driver.switchTo().alert().getText();
+
+                System.out.println("Login alert: " + alertMessage);
+
+                throw new AssertionError(
+                        "Login was not confirmed. Website message: "
+                                + alertMessage
+                );
+
+            } catch (NoAlertPresentException e) {
+                // No alert. Continue with the form visibility check.
+            }
+
+            if (!driver.findElements(emailField).isEmpty()
+                    && driver.findElement(emailField).isDisplayed()) {
+
+                throw new AssertionError(
+                        "Login form is still visible. Login was not confirmed."
+                );
+            }
+
+            System.out.println("Login form disappeared after submission.");
+
+        } catch (TimeoutException e) {
+
+            System.out.println("\n========== LOGIN DIAGNOSTICS ==========");
+
+            System.out.println("Current URL: " + driver.getCurrentUrl());
+
+            System.out.println("Login form still visible: "
+                    + (!driver.findElements(emailField).isEmpty()
+                    && driver.findElement(emailField).isDisplayed()));
+
+            System.out.println("Visible page text:");
+
+            System.out.println(
+                    driver.findElement(By.tagName("body")).getText()
+            );
+
+            System.out.println("========== END LOGIN DIAGNOSTICS ==========");
+
+            throw new AssertionError(
+                    "Login was not confirmed. Check the page message above.",
+                    e
+            );
+        }
     }
 
     public void login(String email, String password) {

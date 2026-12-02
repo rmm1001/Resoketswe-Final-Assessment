@@ -1,7 +1,9 @@
 
 package pages;
 
+import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
@@ -14,7 +16,7 @@ public class Registration {
     private final WebDriver driver;
     private final WebDriverWait wait;
 
-    // Actual website locators
+    // Website locators
     private final By signUpButton = By.id("signup-toggle");
     private final By firstName = By.id("register-firstName");
     private final By lastName = By.id("register-lastName");
@@ -24,6 +26,7 @@ public class Registration {
     private final By groupDropdown = By.id("register-group");
     private final By createAccountButton = By.id("register-submit");
 
+    // Constructor
     public Registration(WebDriver driver) {
         this.driver = driver;
         this.wait = new WebDriverWait(
@@ -33,60 +36,88 @@ public class Registration {
     }
 
     // Open registration form
-
     public void openSignUpForm() {
+
         System.out.println("\n========== OPENING REGISTRATION FORM ==========");
+        System.out.println("Current URL: " + driver.getCurrentUrl());
 
-        WebDriverWait freshWait = new WebDriverWait(
-                driver, Duration.ofSeconds(30)
-        );
-
-        // If the registration form is already open, do not click again.
+        // Check whether registration form is already visible
         if (!driver.findElements(firstName).isEmpty()
                 && driver.findElement(firstName).isDisplayed()) {
+
             System.out.println("Registration form is already open.");
             return;
         }
 
-        // Check whether the signup toggle is already available.
-        if (driver.findElements(signUpButton).isEmpty()) {
+        // Check whether Signup toggle exists and is visible
+        boolean signUpAvailable = driver.findElements(signUpButton)
+                .stream()
+                .anyMatch(element -> element.isDisplayed());
 
-            System.out.println("Signup toggle not available. Opening Login form...");
+        if (signUpAvailable) {
 
-            By mainLoginButton = By.xpath(
-                    "//button[contains(normalize-space(.),'Login') " +
-                            "and not(contains(normalize-space(.),'Login Here'))]"
-            );
+            System.out.println("Signup toggle found.");
 
-            freshWait.until(
-                    ExpectedConditions.elementToBeClickable(mainLoginButton)
+            wait.until(
+                    ExpectedConditions.elementToBeClickable(signUpButton)
             ).click();
 
-            // Wait until the login form appears.
-            freshWait.until(
-                    ExpectedConditions.visibilityOfElementLocated(
-                            By.id("login-email")
-                    )
+            wait.until(
+                    ExpectedConditions.visibilityOfElementLocated(firstName)
             );
 
-            System.out.println("Login form opened.");
+            System.out.println("Registration form opened successfully.");
+            return;
         }
 
-        // Switch from Login to Sign Up.
-        freshWait.until(
-                ExpectedConditions.elementToBeClickable(signUpButton)
-        ).click();
+        // Do not click Login as a fallback.
+        // Inspect the page to identify the correct Signup control.
+        System.out.println("Signup toggle not found.");
+        System.out.println("Inspecting current page elements...");
 
-        // Confirm that the registration form is visible.
-        freshWait.until(
-                ExpectedConditions.visibilityOfElementLocated(firstName)
+        String pageSnapshot = (String)
+                ((JavascriptExecutor) driver).executeScript("""
+                    let output = '';
+
+                    output += '========== PAGE TEXT ==========\\n';
+                    output += document.body.innerText + '\\n\\n';
+
+                    output += '========== BUTTONS ==========\\n';
+
+                    document.querySelectorAll('button').forEach(button => {
+                        output += 'Text: ' + button.innerText.trim() + '\\n';
+                        output += 'HTML: ' + button.outerHTML + '\\n\\n';
+                    });
+
+                    output += '========== INPUTS ==========\\n';
+
+                    document.querySelectorAll('input').forEach(input => {
+                        output += 'ID: ' + input.id +
+                                  ' | Type: ' + input.type +
+                                  ' | Placeholder: ' + input.placeholder +
+                                  '\\n';
+                    });
+
+                    output += '\\n========== FORMS ==========\\n';
+
+                    document.querySelectorAll('form').forEach(form => {
+                        output += form.outerHTML + '\\n\\n';
+                    });
+
+                    return output;
+                    """);
+
+        System.out.println(pageSnapshot);
+
+        throw new IllegalStateException(
+                "Registration form could not be opened. " +
+                        "Signup toggle was not found. Check the page inspection above."
         );
-
-        System.out.println("Registration form opened successfully.");
     }
 
-
+    // Enter first name
     public void enterFirstName(String first) {
+
         wait.until(
                 ExpectedConditions.visibilityOfElementLocated(firstName)
         ).clear();
@@ -94,7 +125,9 @@ public class Registration {
         driver.findElement(firstName).sendKeys(first);
     }
 
+    // Enter last name
     public void enterLastName(String last) {
+
         wait.until(
                 ExpectedConditions.visibilityOfElementLocated(lastName)
         ).clear();
@@ -102,7 +135,9 @@ public class Registration {
         driver.findElement(lastName).sendKeys(last);
     }
 
+    // Enter email
     public void enterEmail(String emailAddress) {
+
         wait.until(
                 ExpectedConditions.visibilityOfElementLocated(email)
         ).clear();
@@ -110,7 +145,9 @@ public class Registration {
         driver.findElement(email).sendKeys(emailAddress);
     }
 
+    // Enter password
     public void enterPassword(String pass) {
+
         wait.until(
                 ExpectedConditions.visibilityOfElementLocated(password)
         ).clear();
@@ -118,7 +155,9 @@ public class Registration {
         driver.findElement(password).sendKeys(pass);
     }
 
+    // Confirm password
     public void enterConfirmPassword(String pass) {
+
         wait.until(
                 ExpectedConditions.visibilityOfElementLocated(confirmPassword)
         ).clear();
@@ -126,6 +165,7 @@ public class Registration {
         driver.findElement(confirmPassword).sendKeys(pass);
     }
 
+    // Select registration group
     public void selectGroup(String groupName) {
 
         wait.until(
@@ -142,20 +182,18 @@ public class Registration {
     }
 
     // Submit registration and capture confirmation
-
     public String clickCreateAccount() {
 
         wait.until(
                 ExpectedConditions.elementToBeClickable(createAccountButton)
         ).click();
 
-        // Wait for the confirmation alert
+        // Wait for confirmation alert
         wait.until(
                 ExpectedConditions.alertIsPresent()
         );
 
-        // Capture the confirmation message
-        org.openqa.selenium.Alert alert = driver.switchTo().alert();
+        Alert alert = driver.switchTo().alert();
 
         String confirmationMessage = alert.getText();
 
@@ -163,15 +201,7 @@ public class Registration {
                 "Registration alert: " + confirmationMessage
         );
 
-        // Keep confirmation visible for 5 seconds
-        try {
-            Thread.sleep(5000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new RuntimeException(e);
-        }
-
-        // Close confirmation after 5 seconds
+        // Close confirmation alert
         alert.accept();
 
         return confirmationMessage;
@@ -184,6 +214,12 @@ public class Registration {
             String emailAddress,
             String pass
     ) {
+
+        System.out.println("\n========== NEW USER ==========");
+        System.out.println("First name: " + first);
+        System.out.println("Last name: " + last);
+        System.out.println("Email: " + emailAddress);
+        System.out.println("==============================");
 
         openSignUpForm();
 
@@ -204,6 +240,7 @@ public class Registration {
         return confirmationMessage;
     }
 
+    // Get current page text
     public String getPageText() {
 
         return wait.until(
