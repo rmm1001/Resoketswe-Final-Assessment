@@ -135,7 +135,7 @@ public class Admin {
 
         waitForPage();
 
-        // STEP 1: Check whether we are already inside the Admin Panel.
+        // Check whether we are already inside the Admin Panel.
         String pageText = getPageText();
 
         if (pageText.contains("Admin Panel")) {
@@ -146,14 +146,13 @@ public class Admin {
 
         } else {
 
-            // STEP 2: Open the account menu on the main website.
+            // Open account menu only when outside the Admin Panel.
             System.out.println("Opening account menu.");
 
             freshWait.until(
                     ExpectedConditions.elementToBeClickable(accountMenu)
             ).click();
 
-            // STEP 3: Select Admin Panel.
             By adminPanel = By.xpath(
                     "//*[self::button or self::a]" +
                             "[contains(normalize-space(.),'Admin Panel')]"
@@ -163,7 +162,6 @@ public class Admin {
                     ExpectedConditions.elementToBeClickable(adminPanel)
             ).click();
 
-            // STEP 4: Wait for Admin Panel.
             freshWait.until(driver ->
                     driver.findElement(By.tagName("body"))
                             .getText()
@@ -173,7 +171,7 @@ public class Admin {
             System.out.println("Admin Panel opened.");
         }
 
-        // STEP 5: Click the Users navigation button.
+        // Open Users directly.
         By usersButton = By.xpath(
                 "//button[contains(normalize-space(.),'Users')]"
         );
@@ -184,7 +182,6 @@ public class Admin {
 
         System.out.println("Users navigation button clicked.");
 
-        // STEP 6: Wait for User Management page.
         freshWait.until(driver ->
                 driver.findElement(By.tagName("body"))
                         .getText()
