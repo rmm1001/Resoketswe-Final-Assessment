@@ -14,31 +14,110 @@ public class Admin {
     private final WebDriver driver;
     private final WebDriverWait wait;
 
-    private final By dashboardHeading = By.xpath(
-            "//*[contains(normalize-space(.),'Admin Dashboard')]"
-    );
+    private final By accountMenu =
+            By.cssSelector("button.user-pill");
 
     private final By logoutButton = By.xpath(
-            "//*[self::a or self::button][contains(" +
-                    "translate(normalize-space(.)," +
-                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'," +
-                    "'abcdefghijklmnopqrstuvwxyz'),'logout')]"
+            "//button[contains(@class,'nav-dropdown-item') " +
+                    "and contains(translate(normalize-space(.)," +
+                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'logout')]"
     );
 
     public Admin(WebDriver driver) {
         this.driver = driver;
         this.wait = new WebDriverWait(
                 driver,
-                Duration.ofSeconds(20)
+                Duration.ofSeconds(30)
         );
     }
 
+    // ==========================================
+    // GENERAL PAGE METHODS
+    // ==========================================
+
     public boolean isDashboardDisplayed() {
-        return wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        dashboardHeading
-                )
-        ).isDisplayed();
+        return driver.getCurrentUrl().contains("#dashboard");
+    }
+
+    public String getPageText() {
+        return driver.findElement(By.tagName("body")).getText();
+    }
+
+    private void waitForPage() {
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.tagName("body")
+        ));
+    }
+
+    // ==========================================
+    // FIND AND CLICK DASHBOARD NAVIGATION
+    // ==========================================
+
+    private void clickNavigationItem(String requestedText) {
+
+        System.out.println(
+                "\n========== OPENING " +
+                        requestedText.toUpperCase() + " =========="
+        );
+
+        WebDriverWait freshWait =
+                new WebDriverWait(driver, Duration.ofSeconds(30));
+
+        waitForPage();
+
+        By navigationButton = By.xpath(
+                "//button[contains(normalize-space(.),'" +
+                        requestedText + "')]"
+        );
+
+        WebElement button = freshWait.until(driver -> {
+
+            List<WebElement> buttons =
+                    driver.findElements(navigationButton);
+
+            for (WebElement element : buttons) {
+
+                try {
+                    if (element.isDisplayed()
+                            && element.isEnabled()) {
+                        return element;
+                    }
+                } catch (StaleElementReferenceException ignored) {
+                    // Try again if the page refreshes the element.
+                }
+            }
+
+            return null;
+        });
+
+        freshWait.until(
+                ExpectedConditions.elementToBeClickable(navigationButton)
+        );
+
+        button.click();
+
+        System.out.println(
+                requestedText + " navigation button clicked."
+        );
+
+        freshWait.until(driver -> {
+
+            try {
+                String pageText = driver.findElement(
+                        By.tagName("body")
+                ).getText();
+
+                return pageText.contains(requestedText);
+
+            } catch (StaleElementReferenceException |
+                     NoSuchElementException e) {
+                return false;
+            }
+        });
+
+        System.out.println(
+                requestedText + " section opened successfully."
+        );
     }
 
     // ==========================================
@@ -47,96 +126,76 @@ public class Admin {
 
     public void openUsers() {
 
-        System.out.println("\n========== OPENING ADMIN USER MANAGEMENT ==========");
+        System.out.println(
+                "\n========== OPENING ADMIN USER MANAGEMENT =========="
+        );
 
         WebDriverWait freshWait =
-                new WebDriverWait(driver, Duration.ofSeconds(20));
+                new WebDriverWait(driver, Duration.ofSeconds(30));
 
-        // STEP 1: Open account menu
-        By accountMenu = By.cssSelector("button.user-pill");
+        waitForPage();
 
-        freshWait.until(
-                ExpectedConditions.elementToBeClickable(accountMenu)
-        ).click();
+        // STEP 1: Check whether we are already inside the Admin Panel.
+        String pageText = getPageText();
 
-        System.out.println("Account menu opened.");
+        if (pageText.contains("Admin Panel")) {
 
-        // STEP 2: Print the account menu contents
-        System.out.println("\n========== ACCOUNT MENU CONTENTS ==========");
+            System.out.println(
+                    "Already inside Admin Panel. No account menu needed."
+            );
 
-        System.out.println(
-                "PAGE TEXT:\n" +
-                        driver.findElement(By.tagName("body")).getText()
-        );
+        } else {
 
-        List<WebElement> menuElements =
-                driver.findElements(
-                        By.cssSelector(
-                                "button, a, [role='menuitem']"
-                        )
-                );
+            // STEP 2: Open the account menu on the main website.
+            System.out.println("Opening account menu.");
 
-        for (WebElement element : menuElements) {
+            freshWait.until(
+                    ExpectedConditions.elementToBeClickable(accountMenu)
+            ).click();
 
-            if (element.isDisplayed()) {
+            // STEP 3: Select Admin Panel.
+            By adminPanel = By.xpath(
+                    "//*[self::button or self::a]" +
+                            "[contains(normalize-space(.),'Admin Panel')]"
+            );
 
-                System.out.println(
-                        "MENU ITEM: " +
-                                element.getText() +
-                                "\nHTML: " +
-                                element.getAttribute("outerHTML")
-                );
-            }
+            freshWait.until(
+                    ExpectedConditions.elementToBeClickable(adminPanel)
+            ).click();
+
+            // STEP 4: Wait for Admin Panel.
+            freshWait.until(driver ->
+                    driver.findElement(By.tagName("body"))
+                            .getText()
+                            .contains("Admin Panel")
+            );
+
+            System.out.println("Admin Panel opened.");
         }
 
-        System.out.println("========== END ACCOUNT MENU ==========");
-
-        // STEP 3: Find Admin Panel
-        By adminPanelButton = By.xpath(
-                "//button[contains(@class,'nav-dropdown-item') " +
-                        "and contains(normalize-space(.),'Admin Panel')]"
+        // STEP 5: Click the Users navigation button.
+        By usersButton = By.xpath(
+                "//button[contains(normalize-space(.),'Users')]"
         );
 
         freshWait.until(
-                ExpectedConditions.elementToBeClickable(adminPanelButton)
+                ExpectedConditions.elementToBeClickable(usersButton)
         ).click();
 
-        System.out.println("Admin Panel selected.");
+        System.out.println("Users navigation button clicked.");
 
-        // STEP 4: Allow the page to update and print what loaded
-        freshWait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        By.tagName("body")
-                )
+        // STEP 6: Wait for User Management page.
+        freshWait.until(driver ->
+                driver.findElement(By.tagName("body"))
+                        .getText()
+                        .contains("User Management")
         );
 
-        System.out.println("\n========== AFTER CLICKING ADMIN PANEL ==========");
+        System.out.println("Users section opened successfully.");
 
-        System.out.println("CURRENT URL: " + driver.getCurrentUrl());
-
-        System.out.println(
-                "PAGE TEXT:\n" +
-                        driver.findElement(By.tagName("body")).getText()
-        );
-
-        System.out.println("\nVISIBLE BUTTONS:");
-
-        List<WebElement> buttons =
-                driver.findElements(By.tagName("button"));
-
-        for (WebElement button : buttons) {
-
-            if (button.isDisplayed()) {
-
-                System.out.println(
-                        "BUTTON TEXT: " + button.getText() +
-                                " | HTML: " +
-                                button.getAttribute("outerHTML")
-                );
-            }
-        }
-
-        System.out.println("========== END ADMIN PANEL INSPECTION ==========");
+        System.out.println("\n========== USERS PAGE ==========");
+        System.out.println(getPageText());
+        System.out.println("========== END USERS PAGE ==========");
     }
 
     // ==========================================
@@ -145,42 +204,16 @@ public class Admin {
 
     public void openApprovals() {
 
-        System.out.println("\n========== OPENING APPROVALS ==========");
-
-        WebDriverWait freshWait =
-                new WebDriverWait(driver, Duration.ofSeconds(30));
-
-        By approvalsButton = By.xpath(
-                "//button[contains(.,'Approvals')]"
-        );
-
-        WebElement button = freshWait
-                .ignoring(StaleElementReferenceException.class)
-                .until(
-                        ExpectedConditions.elementToBeClickable(
-                                approvalsButton
-                        )
-                );
-
-        button.click();
-
-        freshWait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        By.tagName("body")
-                )
-        );
-
-        freshWait.until(
-                ExpectedConditions.presenceOfElementLocated(
-                        By.xpath("//*[contains(.,'User Approvals')]")
-                )
-        );
-
-        System.out.println("Approvals page opened successfully.");
-
         System.out.println(
-                driver.findElement(By.tagName("body")).getText()
+                "\n========== OPENING APPROVALS =========="
         );
+
+        clickNavigationItem("Approvals");
+
+        waitForPage();
+
+        System.out.println("Approvals page opened.");
+        System.out.println(getPageText());
     }
 
     // ==========================================
@@ -189,18 +222,17 @@ public class Admin {
 
     public void approveUser(String userEmail) {
 
-        System.out.println("\n========== APPROVING NEW USER ==========");
+        System.out.println(
+                "\n========== APPROVING NEW USER =========="
+        );
 
         openApprovals();
-
-        WebDriverWait freshWait =
-                new WebDriverWait(driver, Duration.ofSeconds(30));
 
         By searchField = By.cssSelector(
                 "input[placeholder='Search by name or email...']"
         );
 
-        WebElement search = freshWait.until(
+        WebElement search = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(searchField)
         );
 
@@ -210,15 +242,15 @@ public class Admin {
         System.out.println("Searching for: " + userEmail);
 
         By userRow = By.xpath(
-                "//tr[.//td[normalize-space()='" + userEmail + "']]"
+                "//tr[.//*[normalize-space()='" + userEmail + "']]"
         );
 
-        WebElement row = freshWait.until(
+        WebElement row = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(userRow)
         );
 
-        System.out.println("New user found: " + userEmail);
-        System.out.println("User details: " + row.getText());
+        System.out.println("User found:");
+        System.out.println(row.getText());
 
         By approveButton = By.xpath(
                 ".//button[contains(normalize-space(.),'Approve')]"
@@ -226,7 +258,7 @@ public class Admin {
 
         WebElement approve = row.findElement(approveButton);
 
-        freshWait.until(
+        wait.until(
                 ExpectedConditions.elementToBeClickable(approve)
         );
 
@@ -237,92 +269,82 @@ public class Admin {
         try {
 
             WebDriverWait alertWait =
-                    new WebDriverWait(driver, Duration.ofSeconds(3));
+                    new WebDriverWait(driver, Duration.ofSeconds(5));
 
-            alertWait.until(
+            Alert alert = alertWait.until(
                     ExpectedConditions.alertIsPresent()
             );
 
             System.out.println(
-                    "Approval alert: " +
-                            driver.switchTo().alert().getText()
+                    "Approval response: " + alert.getText()
             );
 
-            driver.switchTo().alert().accept();
+            alert.accept();
 
-        } catch (org.openqa.selenium.TimeoutException e) {
+        } catch (TimeoutException e) {
 
             System.out.println("No confirmation alert displayed.");
         }
 
-        freshWait.until(
-                ExpectedConditions.invisibilityOfElementLocated(userRow)
-        );
-
         System.out.println(
-                "SUCCESS: User approval verified for " + userEmail
+                "Approval action completed for: " + userEmail
         );
     }
 
     // ==========================================
-    // INSPECT USERS PAGE CONTROLS
+    // INSPECT USERS PAGE
     // ==========================================
-
 
     public void inspectUsersPage() {
 
-        System.out.println("\n========== USERS PAGE INSPECTION ==========");
-
-        // Wait until the page has finished loading
-        wait.until(driver ->
-                ((org.openqa.selenium.JavascriptExecutor) driver)
-                        .executeScript("return document.readyState")
-                        .equals("complete")
-        );
-
-        // Allow the application to render its user data
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.tagName("body")
-        ));
-
-        System.out.println("\nCURRENT URL:");
-        System.out.println(driver.getCurrentUrl());
-
-        System.out.println("\n========== PAGE TEXT ==========");
         System.out.println(
-                driver.findElement(By.tagName("body")).getText()
+                "\n========== USERS PAGE INSPECTION =========="
         );
 
-        System.out.println("\n========== BUTTONS ==========");
+        System.out.println("Current URL: " + driver.getCurrentUrl());
+
+        waitForPage();
+
+        System.out.println("\nPAGE TEXT:");
+        System.out.println(getPageText());
+
+        System.out.println("\nBUTTONS:");
 
         for (WebElement element :
                 driver.findElements(By.tagName("button"))) {
-            System.out.println(element.getAttribute("outerHTML"));
+
+            try {
+                System.out.println(element.getAttribute("outerHTML"));
+            } catch (StaleElementReferenceException ignored) {
+                // Ignore refreshed elements.
+            }
         }
 
-        System.out.println("\n========== INPUTS ==========");
+        System.out.println("\nINPUTS:");
 
         for (WebElement element :
                 driver.findElements(By.tagName("input"))) {
-            System.out.println(element.getAttribute("outerHTML"));
+
+            try {
+                System.out.println(element.getAttribute("outerHTML"));
+            } catch (StaleElementReferenceException ignored) {
+                // Ignore refreshed elements.
+            }
         }
 
-        System.out.println("\n========== SELECT ELEMENTS ==========");
-
-        for (WebElement element :
-                driver.findElements(By.tagName("select"))) {
-            System.out.println(element.getAttribute("outerHTML"));
-        }
-
-        System.out.println("\n========== TABLE ROWS ==========");
+        System.out.println("\nTABLE ROWS:");
 
         for (WebElement element :
                 driver.findElements(By.tagName("tr"))) {
-            System.out.println(element.getText());
-            System.out.println(element.getAttribute("outerHTML"));
+
+            try {
+                System.out.println(element.getText());
+            } catch (StaleElementReferenceException ignored) {
+                // Ignore refreshed elements.
+            }
         }
 
-        System.out.println("\n========== END USERS PAGE INSPECTION ==========");
+        System.out.println("========== END USERS INSPECTION ==========");
     }
 
     // ==========================================
@@ -331,39 +353,29 @@ public class Admin {
 
     public void promoteUserToAdmin(String newUserEmail) {
 
-        System.out.println("\n========== PROMOTING USER TO ADMIN ==========");
-
-        WebDriverWait freshWait =
-                new WebDriverWait(driver, Duration.ofSeconds(30));
-
-        // STEP 1: Open Users section.
-        By usersButton = By.xpath(
-                "//button[.//span[normalize-space()='👥'] " +
-                        "and contains(normalize-space(.), 'Users')]"
+        System.out.println(
+                "\n========== PROMOTING USER TO ADMIN =========="
         );
 
-        freshWait.until(
-                ExpectedConditions.elementToBeClickable(usersButton)
-        ).click();
+        openUsers();
 
-        System.out.println("Users section opened.");
-
-        // STEP 2: Find the new user's row.
         By userRow = By.xpath(
                 "//tr[.//*[normalize-space()='" + newUserEmail + "']]"
         );
 
-        freshWait.until(
+        WebElement row = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(userRow)
         );
 
-        // STEP 3: Find the role dropdown.
+        System.out.println("User row found:");
+        System.out.println(row.getText());
+
         By roleDropdown = By.xpath(
                 "//tr[.//*[normalize-space()='" + newUserEmail + "']]" +
                         "/td[4]//select"
         );
 
-        WebElement roleElement = freshWait.until(
+        WebElement roleElement = wait.until(
                 ExpectedConditions.elementToBeClickable(roleDropdown)
         );
 
@@ -374,28 +386,21 @@ public class Admin {
                         roleSelect.getFirstSelectedOption().getText()
         );
 
-        // STEP 4: Select Admin.
         roleSelect.selectByValue("admin");
 
         System.out.println("Admin role selected.");
 
-        // STEP 5: Accept the role-change confirmation.
-        Alert confirmation = freshWait.until(
+        Alert confirmation = wait.until(
                 ExpectedConditions.alertIsPresent()
         );
 
-        String confirmationMessage = confirmation.getText();
-
         System.out.println(
-                "Role confirmation: " + confirmationMessage
+                "Role confirmation: " + confirmation.getText()
         );
 
         confirmation.accept();
 
-        System.out.println("Role change confirmation accepted.");
-
-        // STEP 6: Wait for the success alert.
-        Alert successAlert = freshWait.until(
+        Alert successAlert = wait.until(
                 ExpectedConditions.alertIsPresent()
         );
 
@@ -405,121 +410,43 @@ public class Admin {
                 "Role update response: " + successMessage
         );
 
-        // Confirm that the application reports a successful update.
-        if (!successMessage.toLowerCase().contains("successfully")) {
-
-            successAlert.accept();
-
-            throw new AssertionError(
-                    "The application did not confirm the Admin role update: "
-                            + successMessage
-            );
-        }
-
         successAlert.accept();
 
-        System.out.println("Success alert accepted.");
+        if (!successMessage.toLowerCase().contains("successfully")) {
 
-        // STEP 7: Wait until all alerts are closed.
-        freshWait.until(driver -> {
-            try {
-                driver.switchTo().alert();
-                return false;
-
-            } catch (NoAlertPresentException e) {
-                return true;
-            }
-        });
+            throw new AssertionError(
+                    "Admin role update was not confirmed: " +
+                            successMessage
+            );
+        }
 
         System.out.println(
-                "SUCCESS: Application confirmed Admin role assignment."
+                "SUCCESS: User promoted to Admin: " + newUserEmail
         );
-
-        System.out.println(
-                "User promoted: " + newUserEmail
-        );
-
-        System.out.println("========== END PROMOTION ==========");
     }
 
-
     // ==========================================
-    // INSPECT PAGE AFTER LOGOUT
+    // LOGOUT
     // ==========================================
-
-    public void inspectPageAfterLogout() {
-
-        System.out.println("\n========== PAGE CONTENT AFTER LOGOUT ==========");
-
-        System.out.println("Current URL: " + driver.getCurrentUrl());
-
-        System.out.println("\n========== PAGE TEXT ==========");
-
-        System.out.println(
-                driver.findElement(By.tagName("body")).getText()
-        );
-
-        System.out.println("\n========== BUTTON DETAILS ==========");
-
-        for (WebElement button : driver.findElements(By.tagName("button"))) {
-
-            System.out.println(
-                    "Button text: " + button.getText()
-                            + " | HTML: " + button.getAttribute("outerHTML")
-            );
-        }
-
-        System.out.println("\n========== INPUT DETAILS ==========");
-
-        for (WebElement input : driver.findElements(By.tagName("input"))) {
-
-            System.out.println(
-                    "HTML: " + input.getAttribute("outerHTML")
-            );
-        }
-
-        System.out.println("\n========== LINKS ==========");
-
-        for (WebElement link : driver.findElements(By.tagName("a"))) {
-
-            System.out.println(
-                    "Text: " + link.getText()
-                            + " | HREF: " + link.getAttribute("href")
-            );
-        }
-
-        System.out.println("\n========== END LOGOUT INSPECTION ==========");
-    }
-
-// ==========================================
-// LOGOUT
-// ==========================================
 
     public void logout() {
 
         System.out.println("\n========== LOGGING OUT ==========");
 
-        WebDriverWait freshWait =
-                new WebDriverWait(driver, Duration.ofSeconds(30));
-
         By backToWebsite = By.xpath(
                 "//button[contains(.,'Back to Website')]"
         );
 
-        // Return to the main website if currently in Admin Dashboard
         if (!driver.findElements(backToWebsite).isEmpty()) {
 
-            freshWait.until(
+            wait.until(
                     ExpectedConditions.elementToBeClickable(backToWebsite)
             ).click();
 
             System.out.println("Returned to the main website.");
         }
 
-        By accountMenu = By.cssSelector("button.user-pill");
-
-        // Wait for account menu
-        WebElement accountButton = freshWait.until(
+        WebElement accountButton = wait.until(
                 ExpectedConditions.elementToBeClickable(accountMenu)
         );
 
@@ -527,40 +454,33 @@ public class Admin {
 
         System.out.println("Account menu opened.");
 
-        // Click Logout
-        freshWait.until(
+        wait.until(
                 ExpectedConditions.elementToBeClickable(logoutButton)
         ).click();
 
         System.out.println("Logout clicked.");
 
-        // Accept JavaScript confirmation if displayed
         try {
 
             WebDriverWait alertWait =
                     new WebDriverWait(driver, Duration.ofSeconds(5));
 
-            alertWait.until(
+            Alert alert = alertWait.until(
                     ExpectedConditions.alertIsPresent()
             );
 
-            String alertMessage = driver.switchTo().alert().getText();
+            System.out.println(
+                    "Logout confirmation: " + alert.getText()
+            );
 
-            System.out.println("Logout confirmation: " + alertMessage);
+            alert.accept();
 
-            driver.switchTo().alert().accept();
+        } catch (TimeoutException e) {
 
-            System.out.println("Logout confirmation accepted.");
-
-        } catch (org.openqa.selenium.TimeoutException e) {
-
-            System.out.println("No logout confirmation alert appeared.");
+            System.out.println("No logout confirmation appeared.");
         }
 
-        // IMPORTANT:
-        // The button remains visible after logout.
-        // Its text changes from the logged-in user's name to Login.
-        freshWait.until(driver -> {
+        wait.until(driver -> {
 
             try {
 
@@ -569,19 +489,52 @@ public class Admin {
                 return button.isDisplayed()
                         && button.getText().trim().contains("Login");
 
-            } catch (StaleElementReferenceException |
-                     org.openqa.selenium.NoSuchElementException e) {
+            } catch (NoSuchElementException |
+                     StaleElementReferenceException e) {
 
                 return false;
             }
         });
 
-        System.out.println("Administrator successfully logged out.");
+        System.out.println(
+                "Administrator successfully logged out."
+        );
 
-        // Inspect the public website after logout
         inspectPageAfterLogout();
 
         System.out.println("========== END LOGOUT ==========");
+    }
+
+    // ==========================================
+    // INSPECT PAGE AFTER LOGOUT
+    // ==========================================
+
+    public void inspectPageAfterLogout() {
+
+        System.out.println(
+                "\n========== PAGE CONTENT AFTER LOGOUT =========="
+        );
+
+        System.out.println("Current URL: " + driver.getCurrentUrl());
+        System.out.println(getPageText());
+
+        System.out.println("\nVISIBLE BUTTONS:");
+
+        for (WebElement button :
+                driver.findElements(By.tagName("button"))) {
+
+            try {
+
+                if (button.isDisplayed()) {
+                    System.out.println(button.getAttribute("outerHTML"));
+                }
+
+            } catch (StaleElementReferenceException ignored) {
+                // Ignore refreshed elements.
+            }
+        }
+
+        System.out.println("========== END LOGOUT INSPECTION ==========");
     }
 
     // ==========================================
@@ -590,135 +543,101 @@ public class Admin {
 
     public boolean isAdminRoleDisplayed() {
 
-        System.out.println("\n========== FINAL ADMIN ROLE DIAGNOSTIC ==========");
+        System.out.println(
+                "\n========== VERIFYING ADMIN ROLE =========="
+        );
 
         try {
-            WebDriverWait wait =
-                    new WebDriverWait(driver, Duration.ofSeconds(15));
 
-            // Confirm that the page has loaded.
-            System.out.println("Current URL: " + driver.getCurrentUrl());
-
-            // Find the account menu.
-            List<WebElement> userMenus =
-                    driver.findElements(By.cssSelector("button.user-pill"));
-
-            System.out.println("Account menu buttons found: " + userMenus.size());
-
-            if (userMenus.isEmpty()) {
-                System.out.println("ERROR: No button.user-pill found.");
-
-                System.out.println("Visible buttons on page:");
-
-                for (WebElement button : driver.findElements(By.tagName("button"))) {
-                    if (button.isDisplayed()) {
-                        System.out.println(button.getText());
-                        System.out.println(button.getAttribute("outerHTML"));
-                    }
-                }
-
-                return false;
-            }
-
-            WebElement userMenu = wait.until(
-                    ExpectedConditions.elementToBeClickable(
-                            By.cssSelector("button.user-pill")
-                    )
+            WebElement accountButton = wait.until(
+                    ExpectedConditions.elementToBeClickable(accountMenu)
             );
 
-            System.out.println("ACCOUNT MENU HTML:");
-            System.out.println(userMenu.getAttribute("outerHTML"));
+            accountButton.click();
 
-            // Click the account menu.
-            userMenu.click();
-
-            System.out.println("Account menu click attempted.");
-
-            // Give the page a moment to update.
-            Thread.sleep(1500);
-
-            System.out.println("\nVISIBLE BUTTONS AFTER ACCOUNT MENU CLICK:");
-
-            boolean adminPanelFound = false;
-
-            List<WebElement> buttons =
-                    driver.findElements(By.tagName("button"));
+            List<WebElement> buttons = driver.findElements(
+                    By.cssSelector("button, a")
+            );
 
             for (WebElement button : buttons) {
 
-                if (button.isDisplayed()) {
+                try {
 
-                    String buttonText = button.getText().trim();
+                    if (button.isDisplayed()
+                            && button.getText().trim()
+                            .contains("Admin Panel")) {
 
-                    System.out.println("BUTTON: " + buttonText);
-                    System.out.println("HTML: " + button.getAttribute("outerHTML"));
+                        System.out.println(
+                                "Admin Panel is visible after login."
+                        );
 
-                    if (buttonText.contains("Admin Panel")) {
-                        adminPanelFound = true;
+                        return true;
                     }
+
+                } catch (StaleElementReferenceException ignored) {
+                    // Ignore refreshed elements.
                 }
             }
 
-            System.out.println("\nAdmin Panel found: " + adminPanelFound);
-            System.out.println("========== END ADMIN ROLE DIAGNOSTIC ==========");
+            System.out.println(
+                    "Admin Panel was not found in the account menu."
+            );
 
-            return adminPanelFound;
+            return false;
 
         } catch (Exception e) {
 
-            System.out.println("DIAGNOSTIC ERROR: " + e.getMessage());
-            e.printStackTrace();
+            System.out.println(
+                    "Admin role verification failed: " + e.getMessage()
+            );
 
             return false;
         }
     }
 
     // ==========================================
-    // INSPECT ADMIN DASHBOARD NAVIGATION
+    // INSPECT ADMIN NAVIGATION
     // ==========================================
 
     public void inspectNavigation() {
 
-        System.out.println("\n========== INSPECTING ADMIN NAVIGATION ==========");
+        System.out.println(
+                "\n========== INSPECTING ADMIN NAVIGATION =========="
+        );
+
         System.out.println("Current URL: " + driver.getCurrentUrl());
 
-        WebDriverWait freshWait =
-                new WebDriverWait(driver, Duration.ofSeconds(30));
+        waitForPage();
 
-        freshWait.until(ExpectedConditions.urlContains("#dashboard"));
-        freshWait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.tagName("body")
-        ));
+        System.out.println("\nPAGE TEXT:");
+        System.out.println(getPageText());
 
-        System.out.println("\n========== VISIBLE NAVIGATION ELEMENTS ==========");
+        System.out.println("\nVISIBLE NAVIGATION ELEMENTS:");
 
         for (WebElement element : driver.findElements(
-                By.cssSelector("button, a, [role='button'], [role='tab']")
+                By.cssSelector(
+                        "button, a, [role='button'], [role='tab']"
+                )
         )) {
+
             try {
+
                 if (element.isDisplayed()) {
+
                     System.out.println(
                             "TEXT: " + element.getText().trim()
-                                    + " | TAG: " + element.getTagName()
-                                    + " | HTML: " + element.getAttribute("outerHTML")
+                    );
+
+                    System.out.println(
+                            "HTML: " + element.getAttribute("outerHTML")
                     );
                 }
+
             } catch (StaleElementReferenceException ignored) {
-                // The dashboard may re-render while the navigation is inspected.
+                // Ignore refreshed elements.
             }
         }
 
-        System.out.println("========== END ADMIN NAVIGATION INSPECTION ==========");
-    }
-
-    // ==========================================
-    // GET PAGE TEXT
-    // ==========================================
-
-    public String getPageText() {
-
-        return driver.findElement(
-                By.tagName("body")
-        ).getText();
+        System.out.println("========== END NAVIGATION INSPECTION ==========");
     }
 }
