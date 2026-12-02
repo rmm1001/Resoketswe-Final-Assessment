@@ -35,12 +35,9 @@ public class Steps {
     // Registration confirmation
     private String registrationMessage;
 
-    // Administrator credentials
-    private final String adminEmail =
-            System.getenv("ADMIN_EMAIL");
-
-    private final String adminPassword =
-            System.getenv("ADMIN_PASSWORD");
+    // Administrator credentials from GitHub Actions secrets
+    private final String adminEmail = System.getenv("ADMIN_EMAIL");
+    private final String adminPassword = System.getenv("ADMIN_PASSWORD");
 
     // Initialize browser and page objects
     private void initializePages() {
@@ -60,7 +57,9 @@ public class Steps {
 
         initializePages();
 
-        driver.get("https://ndosisimplifiedautomation.vercel.app/#practice");
+        driver.get(
+                "https://ndosisimplifiedautomation.vercel.app/#practice"
+        );
 
         WebDriverWait wait = new WebDriverWait(
                 driver,
@@ -149,14 +148,11 @@ public class Steps {
     }
 
     // STEP 4: Admin login
-
-    // STEP 4: Admin login
     @Given("an existing admin logs into the application")
     public void adminLogsIn() {
 
         initializePages();
 
-        // Check that administrator credentials are configured
         if (adminEmail == null || adminEmail.isBlank()
                 || adminPassword == null || adminPassword.isBlank()) {
 
@@ -165,29 +161,33 @@ public class Steps {
             );
         }
 
-        TestPause.pause(2);
-
-        // Do not print administrator credentials in the console
-        System.out.println("Logging in with administrator account.");
+        System.out.println("\n========== ADMIN LOGIN ==========");
+        System.out.println("Checking administrator credentials are configured.");
 
         loginPage.login(adminEmail, adminPassword);
 
-        TestPause.pause(3);
+        // Confirm that the administrator session is actually available
+        adminPage.waitForAdminLogin();
 
-        System.out.println("Admin login submitted.");
+        System.out.println("Administrator login verified.");
+        System.out.println("Current URL: " + driver.getCurrentUrl());
+        System.out.println("========== ADMIN LOGIN COMPLETE ==========");
     }
 
-
-    // STEP 5: Open Users
     @When("the admin opens user management")
     public void adminOpensUserManagement() {
 
+        System.out.println("\n========== CHECKING ADMIN SESSION ==========");
+
+        System.out.println("Current URL: " + driver.getCurrentUrl());
+
         adminPage.inspectNavigation();
 
-        adminPage.openUsers();
+        System.out.println("\n========== OPENING ADMIN USER MANAGEMENT ==========");
 
-        System.out.println("Admin opened Users.");
+        adminPage.openUsers();
     }
+
     // STEP 6: Approve new user
     @When("the admin approves the new user")
     public void adminApprovesUser() {
@@ -209,6 +209,11 @@ public class Steps {
     // STEP 7: Promote user
     @When("the admin promotes the new user to Admin")
     public void adminPromotesUser() {
+
+        Assert.assertNotNull(
+                userEmail,
+                "New user email is missing."
+        );
 
         TestPause.pause(2);
 
@@ -256,7 +261,7 @@ public class Steps {
 
         TestPause.pause(3);
 
-        System.out.println("New user login submitted and checked.");
+        System.out.println("New user login submitted.");
         System.out.println("========== END NEW USER LOGIN ==========");
     }
 
@@ -280,8 +285,6 @@ public class Steps {
                 adminAccess,
                 "FAILED: The newly registered user does not have Admin Panel access."
         );
-
-        TestPause.pause(2);
 
         System.out.println(
                 "PASSED: Newly registered user has Admin Panel access."
