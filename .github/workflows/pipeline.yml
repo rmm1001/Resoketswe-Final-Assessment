@@ -40,6 +40,8 @@ jobs:
       - name: Run Cucumber tests
         run: mvn clean test
         env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           HEADLESS: 'true'
 
       - name: Save test reports and screenshots
@@ -51,4 +53,3 @@ jobs:
             reports/
             screenshots/
           if-no-files-found: warn
-

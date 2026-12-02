@@ -15,10 +15,17 @@ public class DriverFactory {
 
             ChromeOptions options = new ChromeOptions();
 
-            // Keep the browser visible while debugging.
             options.addArguments("--window-size=1920,1080");
             options.addArguments("--disable-dev-shm-usage");
             options.addArguments("--disable-gpu");
+
+            // Run Chrome headlessly only when requested by GitHub Actions.
+            String headless = System.getenv("HEADLESS");
+
+            if ("true".equalsIgnoreCase(headless)) {
+                options.addArguments("--headless=new");
+                options.addArguments("--no-sandbox");
+            }
 
             driver = new ChromeDriver(options);
         }
