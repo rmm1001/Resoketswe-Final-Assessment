@@ -598,43 +598,51 @@ public class Admin {
 
     public void inspectNavigation() {
 
-        System.out.println(
-                "\n========== INSPECTING ADMIN NAVIGATION =========="
-        );
-
+        System.out.println("\n========== NAVIGATION DIAGNOSTICS ==========");
         System.out.println("Current URL: " + driver.getCurrentUrl());
-
-        waitForPage();
 
         System.out.println("\nPAGE TEXT:");
         System.out.println(getPageText());
 
-        System.out.println("\nVISIBLE NAVIGATION ELEMENTS:");
+        System.out.println("\nVISIBLE NAVIGATION CONTROLS:");
 
-        for (WebElement element : driver.findElements(
+        List<WebElement> elements = driver.findElements(
                 By.cssSelector(
-                        "button, a, [role='button'], [role='tab']"
+                        "button, a, [role='button'], [role='menuitem'], " +
+                                "[onclick], [aria-label], [title]"
                 )
-        )) {
+        );
 
+        for (WebElement element : elements) {
             try {
-
                 if (element.isDisplayed()) {
-
-                    System.out.println(
-                            "TEXT: " + element.getText().trim()
-                    );
-
-                    System.out.println(
-                            "HTML: " + element.getAttribute("outerHTML")
-                    );
+                    System.out.println("--------------------------------");
+                    System.out.println("Tag: " + element.getTagName());
+                    System.out.println("Text: " + element.getText());
+                    System.out.println("Class: " + element.getAttribute("class"));
+                    System.out.println("ARIA: " + element.getAttribute("aria-label"));
+                    System.out.println("Title: " + element.getAttribute("title"));
+                    System.out.println("HTML: " + element.getAttribute("outerHTML"));
                 }
+            } catch (StaleElementReferenceException ignored) {
+                // Ignore elements refreshed during inspection.
+            }
+        }
 
+        System.out.println("\nALL USER-PILL ELEMENTS:");
+
+        for (WebElement element :
+                driver.findElements(By.cssSelector(".user-pill"))) {
+            try {
+                System.out.println(
+                        "Displayed: " + element.isDisplayed()
+                                + " | HTML: " + element.getAttribute("outerHTML")
+                );
             } catch (StaleElementReferenceException ignored) {
                 // Ignore refreshed elements.
             }
         }
 
-        System.out.println("========== END NAVIGATION INSPECTION ==========");
+        System.out.println("========== END NAVIGATION DIAGNOSTICS ==========");
     }
 }
