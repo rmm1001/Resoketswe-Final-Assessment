@@ -1,17 +1,21 @@
 
 package steps;
 
-import io.cucumber.java.After;
 import io.cucumber.java.en.*;
 
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 
 import pages.Registration;
 import pages.Login;
 import pages.Admin;
 import utils.DriverFactory;
+import utils.TestPause;
 
+import java.time.Duration;
 import java.util.UUID;
 
 public class Steps {
@@ -32,10 +36,13 @@ public class Steps {
     private String registrationMessage;
 
     // Administrator credentials
-    private final String adminEmail = "mashabela96@gmail.com";
-    private final String adminPassword = "Test@1234";
+    private final String adminEmail =
+            System.getenv("ADMIN_EMAIL");
 
-    // Initialize one browser and all page objects
+    private final String adminPassword =
+            System.getenv("ADMIN_PASSWORD");
+
+    // Initialize browser and page objects
     private void initializePages() {
 
         if (driver == null) {
@@ -55,25 +62,22 @@ public class Steps {
 
         driver.get("https://ndosisimplifiedautomation.vercel.app/#practice");
 
-        // Wait for the practice page to load
-        new org.openqa.selenium.support.ui.WebDriverWait(
+        WebDriverWait wait = new WebDriverWait(
                 driver,
-                java.time.Duration.ofSeconds(30)
-        ).until(
-                org.openqa.selenium.support.ui.ExpectedConditions
-                        .urlContains("#practice")
+                Duration.ofSeconds(30)
         );
 
-        // Wait for the page body
-        new org.openqa.selenium.support.ui.WebDriverWait(
-                driver,
-                java.time.Duration.ofSeconds(30)
-        ).until(
-                org.openqa.selenium.support.ui.ExpectedConditions
-                        .visibilityOfElementLocated(
-                                org.openqa.selenium.By.tagName("body")
-                        )
+        wait.until(
+                ExpectedConditions.urlContains("#practice")
         );
+
+        wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.tagName("body")
+                )
+        );
+
+        TestPause.pause(2);
 
         System.out.println("Registration page opened.");
         System.out.println("Current URL: " + driver.getCurrentUrl());
@@ -104,12 +108,16 @@ public class Steps {
         System.out.println("Email: " + userEmail);
         System.out.println("==============================");
 
+        TestPause.pause(2);
+
         registrationMessage = registrationPage.registerUser(
                 firstName,
                 lastName,
                 userEmail,
                 userPassword
         );
+
+        TestPause.pause(3);
     }
 
     // STEP 3: Verify registration
@@ -135,8 +143,12 @@ public class Steps {
                 "Account was not confirmed as pending admin approval."
         );
 
+        TestPause.pause(2);
+
         System.out.println("Registration successfully verified.");
     }
+
+    // STEP 4: Admin login
 
     // STEP 4: Admin login
     @Given("an existing admin logs into the application")
@@ -144,22 +156,38 @@ public class Steps {
 
         initializePages();
 
-        System.out.println("Logging in with admin account: " + adminEmail);
+        // Check that administrator credentials are configured
+        if (adminEmail == null || adminEmail.isBlank()
+                || adminPassword == null || adminPassword.isBlank()) {
+
+            throw new IllegalStateException(
+                    "ADMIN_EMAIL and ADMIN_PASSWORD environment variables must be configured."
+            );
+        }
+
+        TestPause.pause(2);
+
+        // Do not print administrator credentials in the console
+        System.out.println("Logging in with administrator account.");
 
         loginPage.login(adminEmail, adminPassword);
 
+        TestPause.pause(3);
+
         System.out.println("Admin login submitted.");
     }
+
 
     // STEP 5: Open Users
     @When("the admin opens user management")
     public void adminOpensUserManagement() {
 
+        adminPage.inspectNavigation();
+
         adminPage.openUsers();
 
         System.out.println("Admin opened Users.");
     }
-
     // STEP 6: Approve new user
     @When("the admin approves the new user")
     public void adminApprovesUser() {
@@ -169,7 +197,11 @@ public class Steps {
                 "New user email is missing."
         );
 
+        TestPause.pause(2);
+
         adminPage.approveUser(userEmail);
+
+        TestPause.pause(3);
 
         System.out.println("Approved user: " + userEmail);
     }
@@ -178,21 +210,27 @@ public class Steps {
     @When("the admin promotes the new user to Admin")
     public void adminPromotesUser() {
 
+        TestPause.pause(2);
+
         adminPage.promoteUserToAdmin(userEmail);
 
+        TestPause.pause(3);
     }
 
     // STEP 8: Logout admin
     @Given("I have logged out of the admin account")
     public void logoutAdmin() {
 
+        TestPause.pause(2);
+
         adminPage.logout();
+
+        TestPause.pause(3);
 
         System.out.println("Administrator logged out.");
     }
 
     // STEP 9: Login as new user
-
     @When("I log in with the newly registered user")
     public void loginNewUser() {
 
@@ -209,18 +247,20 @@ public class Steps {
         System.out.println("\n========== NEW USER LOGIN ==========");
         System.out.println("Email: " + userEmail);
 
-        // login() opens the login form itself.
+        TestPause.pause(2);
+
         loginPage.login(
                 userEmail,
                 userPassword
         );
+
+        TestPause.pause(3);
 
         System.out.println("New user login submitted and checked.");
         System.out.println("========== END NEW USER LOGIN ==========");
     }
 
     // STEP 10: Verify Admin role
-
     @Then("I should have the {string} role")
     public void verifyRole(String expectedRole) {
 
@@ -230,11 +270,25 @@ public class Steps {
                 "Unexpected role requested for verification."
         );
 
-        adminPage.inspectLoggedInUserMenu();
+        TestPause.pause(2);
+
+        System.out.println("\n========== FINAL ADMIN ROLE ASSERTION ==========");
+
+        boolean adminAccess = adminPage.isAdminRoleDisplayed();
+
+        Assert.assertTrue(
+                adminAccess,
+                "FAILED: The newly registered user does not have Admin Panel access."
+        );
+
+        TestPause.pause(2);
 
         System.out.println(
-                "Role inspection completed. Check the account menu output above."
+                "PASSED: Newly registered user has Admin Panel access."
+        );
+
+        System.out.println(
+                "========== FINAL ADMIN ROLE ASSERTION PASSED =========="
         );
     }
 }
-

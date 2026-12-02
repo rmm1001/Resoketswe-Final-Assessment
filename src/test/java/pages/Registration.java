@@ -10,6 +10,7 @@ import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
+import utils.TestPause;
 
 public class Registration {
 
@@ -168,16 +169,58 @@ public class Registration {
     // Select registration group
     public void selectGroup(String groupName) {
 
-        wait.until(
-                ExpectedConditions.visibilityOfElementLocated(groupDropdown)
-        );
+        System.out.println("Waiting for the registration group dropdown to become enabled...");
 
-        Select select = new Select(
-                driver.findElement(groupDropdown)
-        );
+        try {
+            // The dropdown can be visible before the application enables it.
+            wait.withTimeout(Duration.ofSeconds(30)).until(driver -> {
+                var dropdown = driver.findElement(groupDropdown);
+                return dropdown.isDisplayed() && dropdown.isEnabled();
+            });
+        } catch (org.openqa.selenium.TimeoutException exception) {
+
+            String dropdownDetails = (String) ((JavascriptExecutor) driver)
+                    .executeScript("""
+                        const element = document.querySelector('#register-group');
+                        if (!element) return 'Dropdown #register-group was not found.';
+                        return 'Dropdown HTML: ' + element.outerHTML
+                             + '\\nDisabled property: ' + element.disabled
+                             + '\\nDisabled attribute: ' + element.getAttribute('disabled')
+                             + '\\nOptions: ' + Array.from(element.options)
+                                  .map(option => option.text + ' [' + option.value + ']')
+                                  .join(' | ');
+                        """);
+
+            System.out.println("GROUP DROPDOWN DIAGNOSTICS:");
+            System.out.println(dropdownDetails);
+
+            throw new IllegalStateException(
+                    "The registration group dropdown remained disabled for 30 seconds. "
+                            + "See GROUP DROPDOWN DIAGNOSTICS above. "
+                            + "The test will not force-enable the control because that "
+                            + "would bypass the application's own behaviour.",
+                    exception
+            );
+        }
+
+        Select select = new Select(driver.findElement(groupDropdown));
+
+        boolean optionExists = select.getOptions().stream()
+                .anyMatch(option -> option.getText().trim().equals(groupName));
+
+        if (!optionExists) {
+            String availableOptions = select.getOptions().stream()
+                    .map(option -> option.getText().trim())
+                    .toList()
+                    .toString();
+
+            throw new IllegalStateException(
+                    "Group option '" + groupName + "' was not found. Available options: "
+                            + availableOptions
+            );
+        }
 
         select.selectByVisibleText(groupName);
-
         System.out.println("Selected group: " + groupName);
     }
 
@@ -203,6 +246,7 @@ public class Registration {
 
         // Close confirmation alert
         alert.accept();
+        TestPause.pause(2); // Keep the confirmation visible in the browser flow.
 
         return confirmationMessage;
     }
@@ -222,6 +266,7 @@ public class Registration {
         System.out.println("==============================");
 
         openSignUpForm();
+        TestPause.pause(2); // Let the assessor see the registration form.
 
         enterFirstName(first);
         enterLastName(last);
@@ -230,6 +275,7 @@ public class Registration {
         enterConfirmPassword(pass);
 
         selectGroup("Do Not Use (2026)");
+        TestPause.pause(2); // Show the completed form before submission.
 
         String confirmationMessage = clickCreateAccount();
 
