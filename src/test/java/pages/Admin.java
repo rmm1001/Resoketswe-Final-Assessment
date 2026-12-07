@@ -1,4 +1,3 @@
-
 package pages;
 
 import org.openqa.selenium.*;
@@ -17,9 +16,18 @@ public class Admin {
     private final By accountMenu =
             By.cssSelector("button.user-pill");
 
+    private final By mobileMenuButton =
+            By.cssSelector("button.nav-burger");
+
+    private final By adminPanelLink =
+            By.xpath(
+                    "//*[self::button or self::a or @role='button' or @role='menuitem']" +
+                            "[contains(normalize-space(.),'Admin Panel')]"
+            );
+
     private final By logoutButton = By.xpath(
-            "//button[contains(@class,'nav-dropdown-item') " +
-                    "and contains(translate(normalize-space(.)," +
+            "//*[self::button or self::a or @role='menuitem']" +
+                    "[contains(translate(normalize-space(.)," +
                     "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'logout')]"
     );
 
@@ -55,6 +63,66 @@ public class Admin {
                 ExpectedConditions.visibilityOfElementLocated(
                         By.tagName("body")
                 )
+        );
+    }
+
+    // ==========================================
+    // RESPONSIVE NAVIGATION HELPERS
+    // ==========================================
+
+    private WebElement findVisibleElement(By locator) {
+
+        List<WebElement> elements = driver.findElements(locator);
+
+        for (WebElement element : elements) {
+
+            try {
+
+                if (element.isDisplayed() && element.isEnabled()) {
+                    return element;
+                }
+
+            } catch (StaleElementReferenceException ignored) {
+                // Ignore elements refreshed during checking.
+            }
+        }
+
+        return null;
+    }
+
+    private void openAccountOrMobileMenu() {
+
+        WebElement accountButton = findVisibleElement(accountMenu);
+
+        if (accountButton != null) {
+
+            System.out.println("Opening account menu.");
+
+            accountButton.click();
+            return;
+        }
+
+        WebElement mobileButton = findVisibleElement(mobileMenuButton);
+
+        if (mobileButton != null) {
+
+            System.out.println(
+                    "Account button is not visible. Opening mobile navigation menu."
+            );
+
+            mobileButton.click();
+            return;
+        }
+
+        throw new AssertionError(
+                "Could not find a visible account button or mobile navigation button."
+        );
+    }
+
+    private WebElement waitForAdminPanelOption() {
+
+        return wait.until(driver ->
+                findVisibleElement(adminPanelLink)
         );
     }
 
@@ -104,54 +172,95 @@ public class Admin {
 
     public void waitForAdminLogin() {
 
-        System.out.println("\n========== VERIFYING ADMIN LOGIN ==========");
+        System.out.println(
+                "\n========== VERIFYING ADMIN LOGIN =========="
+        );
 
         try {
-            WebDriverWait loginWait = new WebDriverWait(
-                    driver,
-                    Duration.ofSeconds(30)
+
+            waitForPage();
+
+            System.out.println(
+                    "Current URL: " + driver.getCurrentUrl()
             );
 
-            loginWait.until(
-                    ExpectedConditions.visibilityOfElementLocated(accountMenu)
+            System.out.println(
+                    "Checking whether Admin Panel navigation is available."
             );
 
-            WebElement accountButton = driver.findElement(accountMenu);
+            // If the Admin Panel navigation is already expanded,
+            // the administrator is logged in.
+            if (isAdminPanelNavigationVisible()) {
 
-            System.out.println("Account button text: " + accountButton.getText());
+                System.out.println(
+                        "Admin Panel navigation is already visible."
+                );
 
-            // Open the account menu to check for admin access.
-            accountButton.click();
+                System.out.println(
+                        "Administrator login confirmed."
+                );
 
-            By adminPanelLink = By.xpath(
-                    "//*[self::button or self::a or @role='button' " +
-                            "or @role='menuitem']" +
-                            "[contains(normalize-space(.),'Admin Panel')]"
+                return;
+            }
+
+            // Otherwise, check the account menu or responsive menu.
+            WebElement existingAdminOption =
+                    findVisibleElement(adminPanelLink);
+
+            if (existingAdminOption == null) {
+
+                System.out.println(
+                        "Admin Panel option is not currently visible."
+                );
+
+                openAccountOrMobileMenu();
+            }
+
+            // Do not depend on button.user-pill being visible.
+            waitForAdminPanelOption();
+
+            System.out.println(
+                    "Admin Panel option found."
             );
 
-            loginWait.until(
-                    ExpectedConditions.visibilityOfElementLocated(adminPanelLink)
+            System.out.println(
+                    "Administrator login confirmed."
             );
-
-            System.out.println("Admin Panel option found.");
-            System.out.println("Administrator login confirmed.");
 
         } catch (TimeoutException | NoSuchElementException e) {
 
-            System.out.println("\n========== ADMIN LOGIN DIAGNOSTICS ==========");
-            System.out.println("Current URL: " + driver.getCurrentUrl());
+            System.out.println(
+                    "\n========== ADMIN LOGIN DIAGNOSTICS =========="
+            );
+
+            System.out.println(
+                    "Current URL: " + driver.getCurrentUrl()
+            );
 
             System.out.println("Page content:");
 
             try {
+
                 System.out.println(
                         driver.findElement(By.tagName("body")).getText()
                 );
+
             } catch (Exception ignored) {
-                System.out.println("Could not retrieve page content.");
+
+                System.out.println(
+                        "Could not retrieve page content."
+                );
             }
 
-            System.out.println("========== END DIAGNOSTICS ==========");
+            System.out.println(
+                    "Visible navigation controls:"
+            );
+
+            inspectNavigation();
+
+            System.out.println(
+                    "========== END ADMIN LOGIN DIAGNOSTICS =========="
+            );
 
             throw new AssertionError(
                     "Admin login failed or Admin Panel access was not found.",
@@ -181,29 +290,19 @@ public class Admin {
         }
 
         System.out.println(
-                "Admin Panel navigation not found. Opening account menu."
+                "Admin Panel navigation not found. Checking account/mobile menu."
         );
 
-        WebElement accountButton = wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        accountMenu
-                )
-        );
+        WebElement existingAdminOption =
+                findVisibleElement(adminPanelLink);
 
-        accountButton.click();
+        if (existingAdminOption == null) {
 
-        System.out.println("Account menu opened.");
+            openAccountOrMobileMenu();
+        }
 
-        By adminPanelLink = By.xpath(
-                "//*[self::button or self::a or @role='button']" +
-                        "[contains(normalize-space(.),'Admin Panel')]"
-        );
-
-        WebElement adminPanelButton = wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        adminPanelLink
-                )
-        );
+        WebElement adminPanelButton =
+                waitForAdminPanelOption();
 
         adminPanelButton.click();
 
@@ -528,15 +627,8 @@ public class Admin {
             System.out.println("Returned to the main website.");
         }
 
-        WebElement accountButton = wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        accountMenu
-                )
-        );
-
-        accountButton.click();
-
-        System.out.println("Account menu opened.");
+        // Support both desktop account menus and mobile navigation.
+        openAccountOrMobileMenu();
 
         wait.until(
                 ExpectedConditions.elementToBeClickable(
@@ -574,15 +666,21 @@ public class Admin {
 
             try {
 
-                WebElement button = currentDriver.findElement(
-                        accountMenu
-                );
+                WebElement button = findVisibleElement(accountMenu);
 
-                return button.isDisplayed()
-                        && button.getText().trim().contains("Login");
+                if (button != null) {
 
-            } catch (NoSuchElementException |
-                     StaleElementReferenceException e) {
+                    return button.getText().trim().contains("Login");
+                }
+
+                // In responsive layout, the account button may not
+                // be visible until the mobile menu is opened.
+                WebElement mobileButton =
+                        findVisibleElement(mobileMenuButton);
+
+                return mobileButton != null;
+
+            } catch (StaleElementReferenceException e) {
 
                 return false;
             }
@@ -607,24 +705,18 @@ public class Admin {
 
         try {
 
-            WebElement accountButton = wait.until(
-                    ExpectedConditions.elementToBeClickable(
-                            accountMenu
-                    )
-            );
+            // The Admin Panel option may be in the desktop account
+            // dropdown or in the collapsed mobile navigation.
+            WebElement existingAdminOption =
+                    findVisibleElement(adminPanelLink);
 
-            accountButton.click();
+            if (existingAdminOption == null) {
 
-            By adminPanelLink = By.xpath(
-                    "//*[self::button or self::a or @role='button']" +
-                            "[contains(normalize-space(.),'Admin Panel')]"
-            );
+                openAccountOrMobileMenu();
+            }
 
-            WebElement adminPanel = wait.until(
-                    ExpectedConditions.visibilityOfElementLocated(
-                            adminPanelLink
-                    )
-            );
+            WebElement adminPanel =
+                    waitForAdminPanelOption();
 
             boolean displayed = adminPanel.isDisplayed();
 
@@ -644,6 +736,8 @@ public class Admin {
             System.out.println(
                     "Admin Panel was not found after login."
             );
+
+            inspectNavigation();
 
             return false;
 
