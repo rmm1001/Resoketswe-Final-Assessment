@@ -38,7 +38,7 @@ public class Login {
         System.out.println("\n========== OPENING LOGIN ==========");
         System.out.println("Current URL: " + driver.getCurrentUrl());
 
-        // Check whether the login form is already visible
+        // Check whether the login form is already visible.
         if (!driver.findElements(emailField).isEmpty()
                 && driver.findElement(emailField).isDisplayed()) {
 
@@ -46,21 +46,99 @@ public class Login {
             return;
         }
 
-        System.out.println("Looking for the available Login button...");
+        // Use the Overview page because its Login button worked
+        // in the successful local test.
+        System.out.println("Opening Overview page for login...");
 
-        WebElement loginNavigation = wait.until(
-                ExpectedConditions.elementToBeClickable(loginNavigationButton)
-        );
+        driver.get("https://ndosisimplifiedautomation.vercel.app/#overview");
 
-        System.out.println("Clicking Login button: " + loginNavigation.getText());
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.tagName("body")
+        ));
 
-        loginNavigation.click();
+        // Find a visible Login button or account navigation button.
+        WebElement loginControl = null;
 
-        System.out.println("Waiting for login form...");
+        try {
+            loginControl = new WebDriverWait(driver, Duration.ofSeconds(8))
+                    .until(d -> {
+                        for (WebElement element : d.findElements(
+                                By.cssSelector("button, a, [role='button']"))) {
 
-        wait.until(
-                ExpectedConditions.visibilityOfElementLocated(emailField)
-        );
+                            if (!element.isDisplayed() || !element.isEnabled()) {
+                                continue;
+                            }
+
+                            String text = element.getText().toLowerCase();
+                            String className = element.getAttribute("class");
+
+                            if (text.contains("login")
+                                    || text.contains("sign up")
+                                    || (className != null
+                                    && className.contains("user-pill"))) {
+                                return element;
+                            }
+                        }
+
+                        return null;
+                    });
+
+        } catch (TimeoutException e) {
+            System.out.println("Login button not immediately visible.");
+        }
+
+        // If the page uses mobile navigation, open its menu.
+        if (loginControl == null) {
+
+            System.out.println("Checking mobile navigation menu...");
+
+            By menuButton = By.cssSelector("button.nav-burger");
+
+            try {
+                WebElement menu = wait.until(
+                        ExpectedConditions.elementToBeClickable(menuButton)
+                );
+
+                menu.click();
+
+                loginControl = wait.until(d -> {
+                    for (WebElement element : d.findElements(
+                            By.cssSelector("button, a, [role='button']"))) {
+
+                        if (!element.isDisplayed() || !element.isEnabled()) {
+                            continue;
+                        }
+
+                        String text = element.getText().toLowerCase();
+                        String className = element.getAttribute("class");
+
+                        if (text.contains("login")
+                                || text.contains("sign up")
+                                || (className != null
+                                && className.contains("user-pill"))) {
+                            return element;
+                        }
+                    }
+
+                    return null;
+                });
+
+            } catch (TimeoutException ex) {
+                throw new AssertionError(
+                        "Could not find a visible Login button, even after "
+                                + "checking the mobile navigation. Page text: "
+                                + driver.findElement(By.tagName("body")).getText(),
+                        ex
+                );
+            }
+        }
+
+        System.out.println("Clicking login navigation: "
+                + loginControl.getText());
+
+        loginControl.click();
+
+        wait.until(ExpectedConditions.visibilityOfElementLocated(emailField));
 
         System.out.println("Login form opened successfully.");
         System.out.println("==================================");
