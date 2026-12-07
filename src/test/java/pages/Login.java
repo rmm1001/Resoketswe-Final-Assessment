@@ -17,7 +17,7 @@ public class Login {
     private final WebDriverWait wait;
 
     private final By loginNavigationButton =
-            By.cssSelector("button.user-pill");
+            By.xpath("//button[normalize-space()='Go to Login' or contains(normalize-space(.),'Login / Sign Up') or contains(@class,'user-pill')]");
 
     private final By emailField =
             By.id("login-email");
@@ -46,39 +46,24 @@ public class Login {
             return;
         }
 
-        System.out.println("Login form not visible. Inspecting page buttons...");
+        System.out.println("Looking for the available Login button...");
 
-        for (WebElement element : driver.findElements(
-                By.cssSelector("button, a, [role='button']"))) {
-
-            if (element.isDisplayed()) {
-                System.out.println(
-                        "TAG: " + element.getTagName()
-                                + " | TEXT: " + element.getText()
-                                + " | CLASS: " + element.getAttribute("class")
-                                + " | HTML: " + element.getAttribute("outerHTML")
-                );
-            }
-        }
-
-        System.out.println("Attempting to open account menu...");
-
-        wait.until(ExpectedConditions.elementToBeClickable(
-                loginNavigationButton
-        )).click();
-
-        System.out.println("Account menu clicked.");
-
-        System.out.println("Page text after click:");
-        System.out.println(
-                driver.findElement(By.tagName("body")).getText()
+        WebElement loginNavigation = wait.until(
+                ExpectedConditions.elementToBeClickable(loginNavigationButton)
         );
+
+        System.out.println("Clicking Login button: " + loginNavigation.getText());
+
+        loginNavigation.click();
 
         System.out.println("Waiting for login form...");
 
-        wait.until(ExpectedConditions.visibilityOfElementLocated(emailField));
+        wait.until(
+                ExpectedConditions.visibilityOfElementLocated(emailField)
+        );
 
         System.out.println("Login form opened successfully.");
+        System.out.println("==================================");
     }
 
     public void enterEmail(String email) {
