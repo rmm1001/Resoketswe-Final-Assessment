@@ -36,28 +36,49 @@ public class Login {
     public void openLogin() {
 
         System.out.println("\n========== OPENING LOGIN ==========");
+        System.out.println("Current URL: " + driver.getCurrentUrl());
 
+        // Check whether the login form is already visible
         if (!driver.findElements(emailField).isEmpty()
                 && driver.findElement(emailField).isDisplayed()) {
 
-            System.out.println("Login form is already visible.");
+            System.out.println("Login form is already open.");
             return;
         }
 
-        WebElement navigationButton = wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        loginNavigationButton
-                )
+        System.out.println("Login form not visible. Inspecting page buttons...");
+
+        for (WebElement element : driver.findElements(
+                By.cssSelector("button, a, [role='button']"))) {
+
+            if (element.isDisplayed()) {
+                System.out.println(
+                        "TAG: " + element.getTagName()
+                                + " | TEXT: " + element.getText()
+                                + " | CLASS: " + element.getAttribute("class")
+                                + " | HTML: " + element.getAttribute("outerHTML")
+                );
+            }
+        }
+
+        System.out.println("Attempting to open account menu...");
+
+        wait.until(ExpectedConditions.elementToBeClickable(
+                loginNavigationButton
+        )).click();
+
+        System.out.println("Account menu clicked.");
+
+        System.out.println("Page text after click:");
+        System.out.println(
+                driver.findElement(By.tagName("body")).getText()
         );
 
-        navigationButton.click();
+        System.out.println("Waiting for login form...");
 
-        wait.until(
-                ExpectedConditions.visibilityOfElementLocated(emailField)
-        );
+        wait.until(ExpectedConditions.visibilityOfElementLocated(emailField));
 
-        System.out.println("Login form is visible.");
-        System.out.println("========== END OPENING LOGIN ==========");
+        System.out.println("Login form opened successfully.");
     }
 
     public void enterEmail(String email) {

@@ -148,31 +148,72 @@ public class Steps {
     }
 
     // STEP 4: Admin login
+
     @Given("an existing admin logs into the application")
     public void adminLogsIn() {
 
-        initializePages();
+        System.out.println("\n========== ADMIN LOGIN ==========");
+
+        String adminEmail = System.getenv("ADMIN_EMAIL");
+        String adminPassword = System.getenv("ADMIN_PASSWORD");
 
         if (adminEmail == null || adminEmail.isBlank()
                 || adminPassword == null || adminPassword.isBlank()) {
 
             throw new IllegalStateException(
-                    "ADMIN_EMAIL and ADMIN_PASSWORD environment variables must be configured."
+                    "ADMIN_EMAIL or ADMIN_PASSWORD is missing. " +
+                            "Check your environment variables."
             );
         }
 
-        System.out.println("\n========== ADMIN LOGIN ==========");
-        System.out.println("Checking administrator credentials are configured.");
+        System.out.println("Opening application dashboard...");
 
-        loginPage.login(adminEmail, adminPassword);
+        driver.get(
+                "https://ndosisimplifiedautomation.vercel.app/#dashboard"
+        );
 
-        // Confirm that the administrator session is actually available
+        WebDriverWait wait = new WebDriverWait(
+                driver,
+                Duration.ofSeconds(30)
+        );
+
+        wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.tagName("body")
+                )
+        );
+
+        TestPause.pause(2);
+
+        System.out.println("Checking administrator session...");
+
+        // Check whether an administrator is already logged in.
+        boolean alreadyLoggedIn = false;
+
+        try {
+            alreadyLoggedIn = adminPage.isDashboardDisplayed();
+        } catch (Exception e) {
+            System.out.println("No existing admin session detected.");
+        }
+
+        if (!alreadyLoggedIn) {
+
+            System.out.println("Administrator not logged in.");
+            System.out.println("Starting administrator login...");
+
+            // ACTUALLY PERFORM LOGIN
+            loginPage.login(adminEmail, adminPassword);
+
+            TestPause.pause(3);
+        }
+
+        // Verify that administrator access is available.
         adminPage.waitForAdminLogin();
 
-        System.out.println("Administrator login verified.");
-        System.out.println("Current URL: " + driver.getCurrentUrl());
+        System.out.println("Administrator session confirmed.");
         System.out.println("========== ADMIN LOGIN COMPLETE ==========");
     }
+
 
     @When("the admin opens user management")
     public void adminOpensUserManagement() {
