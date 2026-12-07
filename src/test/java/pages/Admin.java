@@ -104,48 +104,60 @@ public class Admin {
 
     public void waitForAdminLogin() {
 
-        System.out.println(
-                "\n========== VERIFYING ADMIN LOGIN =========="
-        );
+        System.out.println("\n========== VERIFYING ADMIN LOGIN ==========");
 
-        WebDriverWait loginWait = new WebDriverWait(
-                driver,
-                Duration.ofSeconds(30)
-        );
+        try {
+            WebDriverWait loginWait = new WebDriverWait(
+                    driver,
+                    Duration.ofSeconds(30)
+            );
 
-        boolean loggedIn = loginWait.until(currentDriver -> {
+            loginWait.until(
+                    ExpectedConditions.visibilityOfElementLocated(accountMenu)
+            );
+
+            WebElement accountButton = driver.findElement(accountMenu);
+
+            System.out.println("Account button text: " + accountButton.getText());
+
+            // Open the account menu to check for admin access.
+            accountButton.click();
+
+            By adminPanelLink = By.xpath(
+                    "//*[self::button or self::a or @role='button' " +
+                            "or @role='menuitem']" +
+                            "[contains(normalize-space(.),'Admin Panel')]"
+            );
+
+            loginWait.until(
+                    ExpectedConditions.visibilityOfElementLocated(adminPanelLink)
+            );
+
+            System.out.println("Admin Panel option found.");
+            System.out.println("Administrator login confirmed.");
+
+        } catch (TimeoutException | NoSuchElementException e) {
+
+            System.out.println("\n========== ADMIN LOGIN DIAGNOSTICS ==========");
+            System.out.println("Current URL: " + driver.getCurrentUrl());
+
+            System.out.println("Page content:");
 
             try {
-
-                List<WebElement> accountButtons =
-                        currentDriver.findElements(accountMenu);
-
-                for (WebElement button : accountButtons) {
-
-                    if (button.isDisplayed()) {
-                        return true;
-                    }
-                }
-
-                return isAdminPanelNavigationVisible();
-
-            } catch (StaleElementReferenceException |
-                     NoSuchElementException e) {
-
-                return false;
+                System.out.println(
+                        driver.findElement(By.tagName("body")).getText()
+                );
+            } catch (Exception ignored) {
+                System.out.println("Could not retrieve page content.");
             }
-        });
 
-        if (!loggedIn) {
+            System.out.println("========== END DIAGNOSTICS ==========");
 
-            throw new IllegalStateException(
-                    "Administrator login could not be verified. " +
-                            "Current URL: " + driver.getCurrentUrl() +
-                            ". Page content: " + getPageText()
+            throw new AssertionError(
+                    "Admin login failed or Admin Panel access was not found.",
+                    e
             );
         }
-
-        System.out.println("Admin login confirmed.");
     }
 
     // ==========================================
