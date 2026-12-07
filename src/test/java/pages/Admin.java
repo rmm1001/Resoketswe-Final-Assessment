@@ -26,9 +26,15 @@ public class Admin {
             );
 
     private final By logoutButton = By.xpath(
-            "//*[self::button or self::a or @role='menuitem']" +
+            "//*[self::button or self::a or @role='button' or @role='menuitem']" +
                     "[contains(translate(normalize-space(.)," +
-                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'logout')]"
+                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'logout')" +
+                    " or contains(translate(normalize-space(.)," +
+                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'log out')" +
+                    " or contains(translate(normalize-space(.)," +
+                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'sign out')" +
+                    " or contains(translate(normalize-space(.)," +
+                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'signout')]"
     );
 
     public Admin(WebDriver driver) {
@@ -601,7 +607,6 @@ public class Admin {
     // ==========================================
     // LOGOUT
     // ==========================================
-
     public void logout() {
 
         System.out.println(
@@ -627,17 +632,30 @@ public class Admin {
             System.out.println("Returned to the main website.");
         }
 
-        // Support both desktop account menus and mobile navigation.
+        // Open the desktop account menu or mobile navigation.
         openAccountOrMobileMenu();
 
+        System.out.println(
+                "Searching for a visible Logout / Log Out / Sign Out option."
+        );
+
+        WebElement logoutOption = wait.until(
+                currentDriver -> findVisibleElement(logoutButton)
+        );
+
+        System.out.println(
+                "Logout option found: " + logoutOption.getText()
+        );
+
         wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        logoutButton
-                )
-        ).click();
+                ExpectedConditions.elementToBeClickable(logoutOption)
+        );
 
-        System.out.println("Logout clicked.");
+        logoutOption.click();
 
+        System.out.println("Logout option clicked.");
+
+        // Handle an optional logout confirmation.
         try {
 
             WebDriverWait alertWait = new WebDriverWait(
@@ -662,23 +680,29 @@ public class Admin {
             );
         }
 
+        // Verify that the administrator session has ended.
         wait.until(currentDriver -> {
 
             try {
 
-                WebElement button = findVisibleElement(accountMenu);
+                WebElement accountButton =
+                        findVisibleElement(accountMenu);
 
-                if (button != null) {
+                if (accountButton != null) {
 
-                    return button.getText().trim().contains("Login");
+                    String buttonText =
+                            accountButton.getText().toLowerCase();
+
+                    if (buttonText.contains("login")
+                            || buttonText.contains("sign in")) {
+
+                        return true;
+                    }
                 }
 
-                // In responsive layout, the account button may not
-                // be visible until the mobile menu is opened.
-                WebElement mobileButton =
-                        findVisibleElement(mobileMenuButton);
-
-                return mobileButton != null;
+                // Responsive layout: check whether the mobile
+                // navigation button is available again.
+                return findVisibleElement(mobileMenuButton) != null;
 
             } catch (StaleElementReferenceException e) {
 
@@ -690,7 +714,9 @@ public class Admin {
                 "Administrator successfully logged out."
         );
 
-        System.out.println("========== END LOGOUT ==========");
+        System.out.println(
+                "========== END LOGOUT =========="
+        );
     }
 
     // ==========================================
