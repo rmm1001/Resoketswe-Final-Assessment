@@ -5,6 +5,7 @@ import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -18,7 +19,16 @@ public class Registration {
     private final WebDriverWait wait;
 
     // Website locators
+    private final By loginButton = By.cssSelector("button.user-pill");
     private final By signUpButton = By.id("signup-toggle");
+
+    private final By signUpText = By.xpath(
+            "//*[self::button or self::a or @role='button']" +
+                    "[contains(translate(normalize-space(.)," +
+                    "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')," +
+                    "'sign up')]"
+    );
+
     private final By firstName = By.id("register-firstName");
     private final By lastName = By.id("register-lastName");
     private final By email = By.id("register-email");
@@ -36,26 +46,59 @@ public class Registration {
         );
     }
 
+    // Check whether an element is visible
+    private boolean isVisible(By locator) {
+        return driver.findElements(locator)
+                .stream()
+                .anyMatch(element -> {
+                    try {
+                        return element.isDisplayed();
+                    } catch (Exception e) {
+                        return false;
+                    }
+                });
+    }
+
     // Open registration form
     public void openSignUpForm() {
 
         System.out.println("\n========== OPENING REGISTRATION FORM ==========");
         System.out.println("Current URL: " + driver.getCurrentUrl());
 
-        // Check whether registration form is already visible
-        if (!driver.findElements(firstName).isEmpty()
-                && driver.findElement(firstName).isDisplayed()) {
-
+        // Check whether registration form is already open
+        if (isVisible(firstName)) {
             System.out.println("Registration form is already open.");
             return;
         }
 
-        // Check whether Signup toggle exists and is visible
-        boolean signUpAvailable = driver.findElements(signUpButton)
-                .stream()
-                .anyMatch(element -> element.isDisplayed());
+        // Step 1: Open Login interface
+        if (!isVisible(signUpButton) && !isVisible(signUpText)) {
 
-        if (signUpAvailable) {
+            System.out.println("Signup option not visible yet.");
+            System.out.println("Opening Login interface...");
+
+            WebElement login = wait.until(
+                    ExpectedConditions.elementToBeClickable(loginButton)
+            );
+
+            login.click();
+        }
+
+        // Step 2: Wait for signup option or registration form
+        wait.until(driver ->
+                isVisible(firstName)
+                        || isVisible(signUpButton)
+                        || isVisible(signUpText)
+        );
+
+        // Registration form may already have opened
+        if (isVisible(firstName)) {
+            System.out.println("Registration form opened successfully.");
+            return;
+        }
+
+        // Step 3: Click signup toggle if available
+        if (isVisible(signUpButton)) {
 
             System.out.println("Signup toggle found.");
 
@@ -63,164 +106,173 @@ public class Registration {
                     ExpectedConditions.elementToBeClickable(signUpButton)
             ).click();
 
-            wait.until(
-                    ExpectedConditions.visibilityOfElementLocated(firstName)
-            );
+        } else if (isVisible(signUpText)) {
 
-            System.out.println("Registration form opened successfully.");
-            return;
+            System.out.println("Sign Up option found.");
+
+            WebElement signUp = driver.findElements(signUpText)
+                    .stream()
+                    .filter(WebElement::isDisplayed)
+                    .findFirst()
+                    .orElseThrow(() ->
+                            new IllegalStateException(
+                                    "Sign Up option was found but is not visible."
+                            )
+                    );
+
+            signUp.click();
+
+        } else {
+
+            throw new IllegalStateException(
+                    "Could not find a Sign Up option after opening Login."
+            );
         }
 
-        // Do not click Login as a fallback.
-        // Inspect the page to identify the correct Signup control.
-        System.out.println("Signup toggle not found.");
-        System.out.println("Inspecting current page elements...");
-
-        String pageSnapshot = (String)
-                ((JavascriptExecutor) driver).executeScript("""
-                    let output = '';
-
-                    output += '========== PAGE TEXT ==========\\n';
-                    output += document.body.innerText + '\\n\\n';
-
-                    output += '========== BUTTONS ==========\\n';
-
-                    document.querySelectorAll('button').forEach(button => {
-                        output += 'Text: ' + button.innerText.trim() + '\\n';
-                        output += 'HTML: ' + button.outerHTML + '\\n\\n';
-                    });
-
-                    output += '========== INPUTS ==========\\n';
-
-                    document.querySelectorAll('input').forEach(input => {
-                        output += 'ID: ' + input.id +
-                                  ' | Type: ' + input.type +
-                                  ' | Placeholder: ' + input.placeholder +
-                                  '\\n';
-                    });
-
-                    output += '\\n========== FORMS ==========\\n';
-
-                    document.querySelectorAll('form').forEach(form => {
-                        output += form.outerHTML + '\\n\\n';
-                    });
-
-                    return output;
-                    """);
-
-        System.out.println(pageSnapshot);
-
-        throw new IllegalStateException(
-                "Registration form could not be opened. " +
-                        "Signup toggle was not found. Check the page inspection above."
+        // Step 4: Confirm registration form opened
+        wait.until(
+                ExpectedConditions.visibilityOfElementLocated(firstName)
         );
+
+        System.out.println("Registration form opened successfully.");
+        System.out.println("===============================================");
     }
 
     // Enter first name
     public void enterFirstName(String first) {
 
-        wait.until(
+        WebElement field = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(firstName)
-        ).clear();
+        );
 
-        driver.findElement(firstName).sendKeys(first);
+        field.clear();
+        field.sendKeys(first);
     }
 
     // Enter last name
     public void enterLastName(String last) {
 
-        wait.until(
+        WebElement field = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(lastName)
-        ).clear();
+        );
 
-        driver.findElement(lastName).sendKeys(last);
+        field.clear();
+        field.sendKeys(last);
     }
 
     // Enter email
     public void enterEmail(String emailAddress) {
 
-        wait.until(
+        WebElement field = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(email)
-        ).clear();
+        );
 
-        driver.findElement(email).sendKeys(emailAddress);
+        field.clear();
+        field.sendKeys(emailAddress);
     }
 
     // Enter password
     public void enterPassword(String pass) {
 
-        wait.until(
+        WebElement field = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(password)
-        ).clear();
+        );
 
-        driver.findElement(password).sendKeys(pass);
+        field.clear();
+        field.sendKeys(pass);
     }
 
     // Confirm password
     public void enterConfirmPassword(String pass) {
 
-        wait.until(
+        WebElement field = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(confirmPassword)
-        ).clear();
+        );
 
-        driver.findElement(confirmPassword).sendKeys(pass);
+        field.clear();
+        field.sendKeys(pass);
     }
 
     // Select registration group
     public void selectGroup(String groupName) {
 
-        System.out.println("Waiting for the registration group dropdown to become enabled...");
+        System.out.println(
+                "Waiting for the registration group dropdown to become enabled..."
+        );
 
         try {
-            // The dropdown can be visible before the application enables it.
-            wait.withTimeout(Duration.ofSeconds(30)).until(driver -> {
-                var dropdown = driver.findElement(groupDropdown);
-                return dropdown.isDisplayed() && dropdown.isEnabled();
-            });
+
+            new WebDriverWait(driver, Duration.ofSeconds(30))
+                    .until(d -> {
+
+                        WebElement dropdown =
+                                d.findElement(groupDropdown);
+
+                        return dropdown.isDisplayed()
+                                && dropdown.isEnabled();
+                    });
+
         } catch (org.openqa.selenium.TimeoutException exception) {
 
-            String dropdownDetails = (String) ((JavascriptExecutor) driver)
-                    .executeScript("""
-                        const element = document.querySelector('#register-group');
-                        if (!element) return 'Dropdown #register-group was not found.';
+            String dropdownDetails = (String)
+                    ((JavascriptExecutor) driver).executeScript("""
+                        const element =
+                            document.querySelector('#register-group');
+
+                        if (!element) {
+                            return 'Dropdown #register-group was not found.';
+                        }
+
                         return 'Dropdown HTML: ' + element.outerHTML
-                             + '\\nDisabled property: ' + element.disabled
-                             + '\\nDisabled attribute: ' + element.getAttribute('disabled')
-                             + '\\nOptions: ' + Array.from(element.options)
-                                  .map(option => option.text + ' [' + option.value + ']')
-                                  .join(' | ');
+                            + '\\nDisabled property: ' + element.disabled
+                            + '\\nDisabled attribute: ' +
+                                element.getAttribute('disabled')
+                            + '\\nOptions: ' +
+                                Array.from(element.options)
+                                    .map(option =>
+                                        option.text + ' [' + option.value + ']'
+                                    )
+                                    .join(' | ');
                         """);
 
             System.out.println("GROUP DROPDOWN DIAGNOSTICS:");
             System.out.println(dropdownDetails);
 
             throw new IllegalStateException(
-                    "The registration group dropdown remained disabled for 30 seconds. "
-                            + "See GROUP DROPDOWN DIAGNOSTICS above. "
-                            + "The test will not force-enable the control because that "
-                            + "would bypass the application's own behaviour.",
+                    "The registration group dropdown remained disabled " +
+                            "for 30 seconds. See diagnostics above. " +
+                            "The test will not force-enable the control.",
                     exception
             );
         }
 
-        Select select = new Select(driver.findElement(groupDropdown));
+        Select select = new Select(
+                driver.findElement(groupDropdown)
+        );
 
-        boolean optionExists = select.getOptions().stream()
-                .anyMatch(option -> option.getText().trim().equals(groupName));
+        boolean optionExists = select.getOptions()
+                .stream()
+                .anyMatch(option ->
+                        option.getText().trim().equals(groupName)
+                );
 
         if (!optionExists) {
-            String availableOptions = select.getOptions().stream()
+
+            String availableOptions = select.getOptions()
+                    .stream()
                     .map(option -> option.getText().trim())
                     .toList()
                     .toString();
 
             throw new IllegalStateException(
-                    "Group option '" + groupName + "' was not found. Available options: "
-                            + availableOptions
+                    "Group option '" + groupName +
+                            "' was not found. Available options: " +
+                            availableOptions
             );
         }
 
         select.selectByVisibleText(groupName);
+
         System.out.println("Selected group: " + groupName);
     }
 
@@ -228,10 +280,11 @@ public class Registration {
     public String clickCreateAccount() {
 
         wait.until(
-                ExpectedConditions.elementToBeClickable(createAccountButton)
+                ExpectedConditions.elementToBeClickable(
+                        createAccountButton
+                )
         ).click();
 
-        // Wait for confirmation alert
         wait.until(
                 ExpectedConditions.alertIsPresent()
         );
@@ -244,9 +297,9 @@ public class Registration {
                 "Registration alert: " + confirmationMessage
         );
 
-        // Close confirmation alert
         alert.accept();
-        TestPause.pause(2); // Keep the confirmation visible in the browser flow.
+
+        TestPause.pause(2);
 
         return confirmationMessage;
     }
@@ -266,7 +319,8 @@ public class Registration {
         System.out.println("==============================");
 
         openSignUpForm();
-        TestPause.pause(2); // Let the assessor see the registration form.
+
+        TestPause.pause(2);
 
         enterFirstName(first);
         enterLastName(last);
@@ -275,7 +329,8 @@ public class Registration {
         enterConfirmPassword(pass);
 
         selectGroup("Do Not Use (2026)");
-        TestPause.pause(2); // Show the completed form before submission.
+
+        TestPause.pause(2);
 
         String confirmationMessage = clickCreateAccount();
 
