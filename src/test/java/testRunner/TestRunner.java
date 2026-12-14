@@ -12,8 +12,8 @@ import io.cucumber.testng.CucumberOptions;
         glue = {"steps"},
         plugin = {
                 "pretty",
-                "html:target/cucumber-reports/cucumber.html",
-                "json:target/cucumber-reports/cucumber.json"
+                "html:reports/cucumber-report.html",
+                "json:reports/cucumber-report.json"
         },
         monochrome = true
 )
