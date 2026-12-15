@@ -1,27 +1,24 @@
 
 package testRunner;
 
-import org.testng.ITestContext;
-import org.testng.annotations.DataProvider;
+import org.junit.platform.suite.api.ConfigurationParameter;
+import org.junit.platform.suite.api.IncludeEngines;
+import org.junit.platform.suite.api.SelectClasspathResource;
+import org.junit.platform.suite.api.Suite;
 
-import io.cucumber.testng.AbstractTestNGCucumberTests;
-import io.cucumber.testng.CucumberOptions;
+import static io.cucumber.junit.platform.engine.Constants.GLUE_PROPERTY_NAME;
+import static io.cucumber.junit.platform.engine.Constants.PLUGIN_PROPERTY_NAME;
 
-@CucumberOptions(
-        features = "src/test/resources",
-        glue = {"steps"},
-        plugin = {
-                "pretty",
-                "html:reports/cucumber-report.html",
-                "json:reports/cucumber-report.json"
-        },
-        monochrome = true
+@Suite
+@IncludeEngines("cucumber")
+@SelectClasspathResource("UserRegistrationAdminApproval.feature")
+@ConfigurationParameter(
+        key = GLUE_PROPERTY_NAME,
+        value = "steps"
 )
-public class TestRunner extends AbstractTestNGCucumberTests {
-
-    @Override
-    @DataProvider(parallel = false)
-    public Object[][] scenarios(ITestContext context) {
-        return super.scenarios(context);
-    }
+@ConfigurationParameter(
+        key = PLUGIN_PROPERTY_NAME,
+        value = "pretty,json:reports/cucumber-report.json"
+)
+public class TestRunner {
 }
