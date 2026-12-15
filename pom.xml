@@ -52,14 +52,6 @@
             <version>4.52.0</version>
         </dependency>
 
-        <!-- TestNG -->
-        <dependency>
-            <groupId>org.testng</groupId>
-            <artifactId>testng</artifactId>
-            <version>7.12.0</version>
-            <scope>test</scope>
-        </dependency>
-
         <!-- Jackson JSON support -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
@@ -75,7 +67,13 @@
             <version>2.18.3</version>
             <scope>test</scope>
         </dependency>
-
+        <!-- JUnit Jupiter Assertions -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>6.1.2</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
