@@ -2,18 +2,18 @@
 
 ## Project Description
 
-This project automates the user registration and administrator approval process using Java, Selenium WebDriver, Cucumber and TestNG.
+This project automates the user registration and administrator approval process using Java, Selenium WebDriver, Cucumber and JUnit Platform.
 
 The automation verifies that a newly registered user can successfully register, receive administrator approval, be promoted from User to Admin, and log in with the updated permissions.
 
-The project uses Maven for build and test execution, Masterthought for HTML reporting, and GitHub Actions for continuous integration.
+The project uses Maven for build and test execution, Masterthought Cucumber Reporting for HTML reporting, and GitHub Actions for continuous integration.
 
 ## Technologies Used
 
 - Java 21
 - Selenium WebDriver
 - Cucumber
-- TestNG
+- JUnit Platform and JUnit Jupiter
 - Maven
 - Masterthought Cucumber Reporting
 - IntelliJ IDEA
@@ -58,6 +58,9 @@ Resoketswe-Final-Assessment/
 │       │   ├── steps/
 │       │   │   └── Steps.java
 │       │   │
+│       │   ├── testRunner/
+│       │   │   └── TestRunner.java
+│       │   │
 │       │   └── utils/
 │       │       ├── DriverFactory.java
 │       │       └── TestPause.java
@@ -95,7 +98,7 @@ Ensure the following are installed:
 - Google Chrome
 - IntelliJ IDEA or another Java IDE
 
-### Execute the tests
+### Execute the Tests
 
 Open a terminal in the project directory and run:
 
@@ -132,7 +135,7 @@ To open the main HTML report in PowerShell:
 Start-Process ".\reports\cucumber-html-report\cucumber-html-reports\overview-features.html"
 ```
 
-The HTML report provides an overview of the executed features, steps, tags and failures.
+The HTML report provides an overview of executed features, steps, tags and failures.
 
 GitHub Actions also uploads available test reports as workflow artifacts after execution.
 
@@ -151,7 +154,7 @@ The pipeline is configured to:
 - Run automatically whenever code is pushed to GitHub.
 - Execute scheduled tests daily at **00:00 South African time (SAST)**.
 - Support manual execution through GitHub Actions.
-- Set up Java 21 and Chrome in the GitHub runner.
+- Set up Java 21 and Google Chrome in the GitHub runner.
 - Execute the tests using `mvn clean verify`.
 - Run Chrome in headless mode.
 - Upload available reports and screenshots as workflow artifacts.
@@ -175,8 +178,8 @@ Sensitive credentials are not stored directly in the source code.
 
 ## Project Status
 
-**Implemented – Automated registration, administrator approval, role assignment and login verification scenario successfully passing locally.**
+**Completed – Automated registration, administrator approval, role assignment and login verification successfully passing.**
 
-The test execution and HTML reporting process have been verified using Maven.
+The test execution and Cucumber HTML reporting process have been verified locally using Maven.
 
-GitHub Actions is used to execute and verify the automated tests in the CI environment.
+The GitHub Actions CI pipeline has also been successfully executed, confirming that the automated test passes in the CI environment.
