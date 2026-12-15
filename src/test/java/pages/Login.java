@@ -178,33 +178,57 @@ public class Login {
 
     public void clickLogin() {
 
-        wait.until(
-                ExpectedConditions.elementToBeClickable(loginButton)
-        ).click();
+        WebElement button = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(loginButton)
+        );
+
+        // Scroll the login button into the centre of the browser window.
+        ((org.openqa.selenium.JavascriptExecutor) driver)
+                .executeScript(
+                        "arguments[0].scrollIntoView({block: 'center'});",
+                        button
+                );
+
+        // Wait until the button is clickable.
+        wait.until(ExpectedConditions.elementToBeClickable(loginButton));
+
+        try {
+            button.click();
+
+        } catch (org.openqa.selenium.ElementClickInterceptedException e) {
+
+            System.out.println(
+                    "Normal login click was intercepted. Trying JavaScript click."
+            );
+
+            button = driver.findElement(loginButton);
+
+            ((org.openqa.selenium.JavascriptExecutor) driver)
+                    .executeScript("arguments[0].click();", button);
+        }
 
         System.out.println("Login button clicked. Checking login result...");
 
         try {
 
-            wait.until(driver -> {
+            wait.until(d -> {
 
                 // Check whether the website displayed an alert.
                 try {
-                    driver.switchTo().alert();
+                    d.switchTo().alert();
                     return true;
                 } catch (NoAlertPresentException e) {
                     // No alert; continue checking.
                 }
 
                 // Check whether the login form disappeared.
-                return driver.findElements(emailField).isEmpty()
-                        || !driver.findElement(emailField).isDisplayed();
+                return d.findElements(emailField).isEmpty()
+                        || !d.findElement(emailField).isDisplayed();
             });
 
             // If an alert appeared, report its actual message.
             try {
-                String alertMessage =
-                        driver.switchTo().alert().getText();
+                String alertMessage = driver.switchTo().alert().getText();
 
                 System.out.println("Login alert: " + alertMessage);
 

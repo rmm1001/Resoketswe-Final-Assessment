@@ -41,6 +41,11 @@ public class Steps {
         if (driver == null) {
             driver = DriverFactory.getDriver();
 
+            // Set consistent browser size for local and GitHub Actions
+            driver.manage().window().setSize(
+                    new org.openqa.selenium.Dimension(1920, 1080)
+            );
+
             registrationPage = new Registration(driver);
             loginPage = new Login(driver);
             adminPage = new Admin(driver);
