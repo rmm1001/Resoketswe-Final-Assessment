@@ -39,7 +39,7 @@ jobs:
           chrome-version: stable
 
       - name: Run Cucumber tests
-        run: mvn clean test
+        run: mvn clean verify
         env:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
