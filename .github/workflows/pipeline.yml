@@ -45,6 +45,14 @@ jobs:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           HEADLESS: 'true'
 
+      - name: Check generated report files
+        if: always()
+        run: |
+          echo "Files inside reports:"
+          find reports -maxdepth 4 -type f -print || true
+          echo "Report directories:"
+          find reports -maxdepth 3 -type d -print || true
+
       - name: Save test reports and screenshots
         if: always()
         uses: actions/upload-artifact@v6
