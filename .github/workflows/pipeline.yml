@@ -79,7 +79,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: cucumber-reports-and-screenshots
+          name: Test-Results
           path: |
             reports/
             screenshots/
