@@ -7,7 +7,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
-import org.testng.Assert;
+import org.junit.jupiter.api.Assertions;
 
 import pages.Registration;
 import pages.Login;
@@ -34,10 +34,6 @@ public class Steps {
 
     // Registration confirmation
     private String registrationMessage;
-
-    // Administrator credentials from GitHub Actions secrets
-    private final String adminEmail = System.getenv("ADMIN_EMAIL");
-    private final String adminPassword = System.getenv("ADMIN_PASSWORD");
 
     // Initialize browser and page objects
     private void initializePages() {
@@ -86,9 +82,9 @@ public class Steps {
     @When("I register a new user selecting the Do Not Use {int} group")
     public void registerNewUser(Integer year) {
 
-        Assert.assertEquals(
-                year.intValue(),
+        Assertions.assertEquals(
                 2026,
+                year.intValue(),
                 "Unexpected group year."
         );
 
@@ -123,19 +119,19 @@ public class Steps {
     @Then("the user registration should be submitted")
     public void verifyRegistration() {
 
-        Assert.assertNotNull(
+        Assertions.assertNotNull(
                 registrationMessage,
                 "Registration confirmation was not received."
         );
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 registrationMessage.contains(
                         "Registration submitted successfully"
                 ),
                 "Unexpected registration message: " + registrationMessage
         );
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 registrationMessage.contains(
                         "pending admin approval"
                 ),
@@ -148,7 +144,6 @@ public class Steps {
     }
 
     // STEP 4: Admin login
-
     @Given("an existing admin logs into the application")
     public void adminLogsIn() {
 
@@ -187,7 +182,6 @@ public class Steps {
 
         System.out.println("Checking administrator session...");
 
-        // Check whether an administrator is already logged in.
         boolean alreadyLoggedIn = false;
 
         try {
@@ -201,20 +195,18 @@ public class Steps {
             System.out.println("Administrator not logged in.");
             System.out.println("Starting administrator login...");
 
-            // ACTUALLY PERFORM LOGIN
             loginPage.login(adminEmail, adminPassword);
 
             TestPause.pause(3);
         }
 
-        // Verify that administrator access is available.
         adminPage.waitForAdminLogin();
 
         System.out.println("Administrator session confirmed.");
         System.out.println("========== ADMIN LOGIN COMPLETE ==========");
     }
 
-
+    // STEP 5: Open user management
     @When("the admin opens user management")
     public void adminOpensUserManagement() {
 
@@ -233,7 +225,7 @@ public class Steps {
     @When("the admin approves the new user")
     public void adminApprovesUser() {
 
-        Assert.assertNotNull(
+        Assertions.assertNotNull(
                 userEmail,
                 "New user email is missing."
         );
@@ -251,7 +243,7 @@ public class Steps {
     @When("the admin promotes the new user to Admin")
     public void adminPromotesUser() {
 
-        Assert.assertNotNull(
+        Assertions.assertNotNull(
                 userEmail,
                 "New user email is missing."
         );
@@ -280,12 +272,12 @@ public class Steps {
     @When("I log in with the newly registered user")
     public void loginNewUser() {
 
-        Assert.assertNotNull(
+        Assertions.assertNotNull(
                 userEmail,
                 "New user email is missing."
         );
 
-        Assert.assertNotNull(
+        Assertions.assertNotNull(
                 userPassword,
                 "New user password is missing."
         );
@@ -310,9 +302,9 @@ public class Steps {
     @Then("I should have the {string} role")
     public void verifyRole(String expectedRole) {
 
-        Assert.assertEquals(
-                expectedRole,
+        Assertions.assertEquals(
                 "Admin",
+                expectedRole,
                 "Unexpected role requested for verification."
         );
 
@@ -322,7 +314,7 @@ public class Steps {
 
         boolean adminAccess = adminPage.isAdminRoleDisplayed();
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 adminAccess,
                 "FAILED: The newly registered user does not have Admin Panel access."
         );
